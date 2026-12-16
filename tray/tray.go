@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"smartdns-client/core"
+	"smartdns-client/prefs"
 	"smartdns-client/system"
 )
 
@@ -23,33 +24,33 @@ type look struct{ icon, text string }
 func describe(s core.State, err error) look {
 	switch {
 	case err != nil:
-		return look{"down", "Служба не запущена"}
+		return look{"down", prefs.T("Служба не запущена", "The service is not running")}
 	case s.Health == core.Unlinked:
-		return look{"off", "Не подключено к серверу"}
+		return look{"off", prefs.T("Не подключено к серверу", "Not connected to a server")}
 	case s.ResumeAt > 0:
-		return look{"off", "Пауза до " + time.UnixMilli(s.ResumeAt).Format("15:04")}
+		return look{"off", prefs.T("Пауза до ", "Paused until ") + time.UnixMilli(s.ResumeAt).Format("15:04")}
 	case !s.On:
-		return look{"off", "Выключено"}
+		return look{"off", prefs.T("Выключено", "Off")}
 	case s.Health == core.Up:
-		return look{"on", "Сервер отвечает"}
+		return look{"on", prefs.T("Сервер отвечает", "The server is answering")}
 	case s.Health == core.Connecting:
-		return look{"wait", "Подключаюсь к серверу"}
+		return look{"wait", prefs.T("Подключаюсь к серверу", "Connecting to the server")}
 	case s.Health == core.Offline:
-		return look{"wait", "Нет интернета"}
+		return look{"wait", prefs.T("Нет интернета", "No internet")}
 	case s.Health == core.Revoked:
-		return look{"down", "Сервер закрыл доступ"}
+		return look{"down", prefs.T("Сервер закрыл доступ", "The server closed access")}
 	}
-	return look{"down", "Сервер не отвечает"}
+	return look{"down", prefs.T("Сервер не отвечает", "The server is not answering")}
 }
 
 func consequence(mode core.Mode) string {
 	switch mode {
 	case core.Normal:
-		return "Сайты открываются напрямую, ваш IP виден"
+		return prefs.T("Сайты открываются напрямую, ваш IP виден", "Sites open directly, your IP is visible")
 	case core.Lock:
-		return "Интернет закрыт, пока сервер не вернётся"
+		return prefs.T("Интернет закрыт, пока сервер не вернётся", "The internet is blocked until the server is back")
 	}
-	return "Сайты из списка закрыты, остальные работают"
+	return prefs.T("Сайты из списка закрыты, остальные работают", "Listed sites are blocked, the rest work")
 }
 
 func notify(title, text string) {
@@ -64,6 +65,9 @@ func open() {
 }
 
 func Run() {
+	if prefs.Load().HideTray {
+		return
+	}
 	name, _ := windows.UTF16PtrFromString(`Local\SmartDNSTray`)
 	if _, err := windows.CreateMutex(nil, false, name); err != nil {
 		return
@@ -76,19 +80,33 @@ func ready() {
 	status := systray.AddMenuItem("", "")
 	status.Disable()
 	systray.AddSeparator()
-	show := systray.AddMenuItem("Открыть", "")
-	quarter := systray.AddMenuItem("Пауза на 15 минут", "")
-	hour := systray.AddMenuItem("Пауза на час", "")
-	resume := systray.AddMenuItem("Включить", "")
+	show := systray.AddMenuItem("", "")
+	quarter := systray.AddMenuItem("", "")
+	hour := systray.AddMenuItem("", "")
+	resume := systray.AddMenuItem("", "")
 	systray.AddSeparator()
-	quit := systray.AddMenuItem("Убрать значок", "")
+	quit := systray.AddMenuItem("", "")
 
+	var language string
 	var shown look
 	var last core.Health
 	refresh := func() {
-		var s core.State
+		current := prefs.Load()
+		if current.HideTray {
+			systray.Quit()
+			return
+		}
+		if now := current.Language; now != language {
+			language = now
+			show.SetTitle(prefs.T("Открыть", "Open"))
+			quarter.SetTitle(prefs.T("Пауза на 15 минут", "Pause for 15 minutes"))
+			hour.SetTitle(prefs.T("Пауза на час", "Pause for an hour"))
+			resume.SetTitle(prefs.T("Включить", "Turn on"))
+			quit.SetTitle(prefs.T("Убрать значок", "Remove the icon"))
+		}
+		var s system.State
 		err := system.Call("/state", system.Command{}, &s)
-		if now := describe(s, err); now != shown {
+		if now := describe(s.State, err); now != shown {
 			shown = now
 			if data, err := icons.ReadFile("icons/" + now.icon + ".ico"); err == nil {
 				systray.SetIcon(data)
@@ -96,13 +114,11 @@ func ready() {
 			systray.SetTooltip(fmt.Sprintf("%s: %s", system.Title, now.text))
 			status.SetTitle(now.text)
 		}
-		if err != nil {
+		if err != nil || s.Locked {
 			quarter.Hide()
 			hour.Hide()
 			resume.Hide()
-			return
-		}
-		if s.On {
+		} else if s.On {
 			quarter.Show()
 			hour.Show()
 			resume.Hide()
@@ -111,11 +127,14 @@ func ready() {
 			hour.Hide()
 			resume.Show()
 		}
+		if err != nil {
+			return
+		}
 		if s.On && s.Health == core.Down && last != core.Down {
-			notify("Сервер не отвечает", consequence(s.Mode))
+			notify(prefs.T("Сервер не отвечает", "The server is not answering"), consequence(s.Mode))
 		}
 		if s.On && s.Health == core.Up && last == core.Down {
-			notify("Сервер снова отвечает", "Всё работает как обычно")
+			notify(prefs.T("Сервер снова отвечает", "The server is answering again"), prefs.T("Всё работает как обычно", "Everything works as usual"))
 		}
 		last = s.Health
 	}
@@ -139,6 +158,7 @@ func ready() {
 			case <-resume.ClickedCh:
 				power(true, 0)
 			case <-quit.ClickedCh:
+				prefs.SetTray(false)
 				systray.Quit()
 				return
 			}

@@ -1,6 +1,94 @@
+import type { Language } from '../helpers/language.ts';
+
+export type Theme = 'system' | 'light' | 'dark';
+
+export interface Preferences {
+    language: Language;
+    theme: Theme;
+    hideTray: boolean;
+}
+
 export type Mode = 'normal' | 'protect' | 'lock';
 
-export type Action = 'direct' | 'block';
+export type Action = 'smart' | 'server' | 'direct' | 'block';
+
+export type Protocol = 'plain' | 'doh' | 'doh3' | 'dot' | 'doq' | 'dnscrypt' | 'relay' | 'nextdns';
+
+export interface Server {
+    id: string;
+    name: string;
+    protocol: Protocol;
+    address: string;
+    url: string;
+    host: string;
+    hashes: string[];
+    publicKey: string;
+    provider: string;
+    noPadding: boolean;
+    dnssec: boolean;
+    profile: string;
+    device: string;
+}
+
+export interface Pool {
+    id: string;
+    name: string;
+    servers: string[];
+}
+
+export interface Rule {
+    id: string;
+    name: string;
+    off: boolean;
+    hosts: string[];
+    file: string;
+    fileCount: number;
+    action: Action;
+    server: string;
+    interface: string;
+    signed: boolean;
+    validate: boolean;
+}
+
+export type LogLevel = 'off' | 'errors' | 'normal' | 'verbose' | 'debug';
+
+export interface Settings {
+    servers: Server[];
+    pools: Pool[];
+    rules: Rule[];
+    default: Rule;
+    skipDown: boolean;
+    fileLog: LogLevel;
+}
+
+export interface Adapter {
+    name: string;
+    about: string;
+    up: boolean;
+}
+
+export interface Listed {
+    server: Server;
+    about: string;
+}
+
+export interface Options {
+    autostart: boolean;
+    logDir: string;
+    admin: boolean;
+}
+
+export interface PickedList {
+    file: string;
+    count: number;
+}
+
+export interface PickedBackup {
+    path: string;
+    host: string;
+    servers: number;
+    rules: number;
+}
 
 export type Health = 'unlinked' | 'connecting' | 'up' | 'down' | 'offline' | 'revoked';
 
@@ -11,10 +99,14 @@ export interface State {
     mode: Mode;
     host: string;
     serverIp: string;
-    rules: Record<string, Action>;
+    linked: boolean;
+    main: string;
     routeCount: number;
     since: number;
     problem: string;
+    revision: number;
+    adminOnly: boolean;
+    locked: boolean;
 }
 
 export interface Status {
@@ -24,7 +116,7 @@ export interface Status {
     state: State;
 }
 
-export type Via = 'server' | 'direct' | 'fallback' | 'closed' | 'blocked' | 'local' | 'failed';
+export type Via = 'server' | 'custom' | 'direct' | 'fallback' | 'closed' | 'blocked' | 'local' | 'failed';
 
 export interface Entry {
     id: number;
@@ -32,6 +124,15 @@ export interface Entry {
     name: string;
     via: Via;
     match: string;
+    type: string;
+    server: string;
+    relay: string;
+    rule: string;
+    interface: string;
+    program: string;
+    answers: string[];
+    code: string;
+    problem: string;
     ms: number;
     count: number;
 }
@@ -39,7 +140,7 @@ export interface Entry {
 export interface Verdict {
     name: string;
     listed: string;
-    rule: Action | '';
+    rule: Rule;
     ruleName: string;
     known: boolean;
 }
@@ -50,6 +151,9 @@ export interface Browser {
 }
 
 export interface Backend {
+    Preferences(): Promise<Preferences>;
+    SetLanguage(language: Language): Promise<void>;
+    SetTheme(theme: Theme): Promise<void>;
     Status(): Promise<Status>;
     Journal(): Promise<Entry[]>;
     ClearJournal(): Promise<void>;
@@ -62,4 +166,24 @@ export interface Backend {
     StopService(): Promise<void>;
     Browsers(): Promise<Browser[]>;
     Copy(text: string): Promise<void>;
+    Settings(): Promise<Settings>;
+    SaveSettings(next: Settings): Promise<void>;
+    Adapters(): Promise<Adapter[]>;
+    PickList(rule: string): Promise<PickedList>;
+    FromStamp(text: string): Promise<Server>;
+    Stamp(server: Server): Promise<string>;
+    Measure(server: Server, adapter: string, domain: string): Promise<number>;
+    FetchServers(url: string): Promise<Listed[]>;
+    ConnectAlone(servers: Server[]): Promise<void>;
+    ComputerName(): Promise<string>;
+    Options(): Promise<Options>;
+    SetAdminOnly(on: boolean): Promise<void>;
+    SetAutostart(on: boolean): Promise<void>;
+    SetTray(visible: boolean): Promise<void>;
+    PickLogDir(): Promise<void>;
+    OpenLogDir(): Promise<void>;
+    ReopenAsAdmin(): Promise<void>;
+    Export(): Promise<string>;
+    PickBackup(): Promise<PickedBackup>;
+    Import(path: string): Promise<void>;
 }

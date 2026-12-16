@@ -1,4 +1,5 @@
 import { Globe, Laptop, Server, X } from 'lucide-react';
+import { t } from 'shared/helpers/language';
 import type { State } from 'shared/services/types';
 import type { Look } from '../helpers/describe';
 
@@ -7,26 +8,34 @@ interface RouteProps {
     state: State;
 }
 
-export default function Route({ tone, state: { on, mode, host } }: RouteProps) {
+export default function Route({ tone, state: { on, mode, host, linked, main } }: RouteProps) {
     const reachable = !on || tone === 'good';
     const ownIp = !on || (tone === 'bad' && mode === 'normal');
-    const listed = ownIp ? 'видят ваш IP' : reachable ? 'видят IP сервера' : 'закрыты';
-    const others = reachable || (tone === 'bad' && mode !== 'lock') ? 'остальные сайты напрямую' : 'остальные сайты закрыты';
+    const listed =
+        ownIp || !linked
+            ? t('видят ваш IP', 'see your IP')
+            : reachable
+              ? t('видят IP сервера', "see the server's IP")
+              : t('закрыты', 'blocked');
+    const others =
+        reachable || (tone === 'bad' && mode !== 'lock')
+            ? t('остальные сайты напрямую', 'all other sites directly')
+            : t('остальные сайты закрыты', 'all other sites blocked');
 
     return (
-        <figure className={`route ${tone}`}>
+        <figure className={`route ${tone} ${linked ? '' : 'plain'}`}>
             <div className="stop">
                 <span className="stop-icon">
                     <Laptop size={20} strokeWidth={1.5} />
                 </span>
-                <strong>Компьютер</strong>
+                <strong>{t('Компьютер', 'Computer')}</strong>
             </div>
             <div className="stop via">
                 <span className="stop-icon">
                     <Server size={20} strokeWidth={1.5} />
                 </span>
-                <strong>Ваш сервер</strong>
-                <small>{host}</small>
+                <strong>{linked ? t('Ваш сервер', 'Your server') : main || t('DNS Windows', 'Windows DNS')}</strong>
+                {linked && <small>{host}</small>}
                 {!reachable && (
                     <span className="cut">
                         <X size={16} strokeWidth={2} />
@@ -37,12 +46,14 @@ export default function Route({ tone, state: { on, mode, host } }: RouteProps) {
                 <span className="stop-icon">
                     <Globe size={20} strokeWidth={1.5} />
                 </span>
-                <strong>Сайты из списка</strong>
+                <strong>{linked ? t('Сайты из списка', 'Listed sites') : t('Сайты', 'Sites')}</strong>
                 <small>{listed}</small>
             </div>
-            <figcaption>
-                <span>{others}</span>
-            </figcaption>
+            {linked && (
+                <figcaption>
+                    <span>{others}</span>
+                </figcaption>
+            )}
         </figure>
     );
 }

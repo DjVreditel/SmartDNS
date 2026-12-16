@@ -4,7 +4,7 @@
 
 **English** | [Русский](readme.ru.md)
 
-Connects your computer to your own Smart DNS server and keeps your IP hidden from the sites on its list, even when the server stops answering.
+Connects your computer to your own Smart DNS server and keeps your IP hidden from the sites on its list, even when the server stops answering. Without a server it works as an encrypted DNS client with rules for each site.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
 
@@ -17,14 +17,13 @@ Connects your computer to your own Smart DNS server and keeps your IP hidden fro
 
 </div>
 
-> [!NOTE]
-> The program's interface is in Russian only.
-
 ## What it does
 
 A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Xbox. All other sites open directly. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
 
-It runs as a background service and starts with Windows. The icon next to the clock shows whether the server is answering, and you can pause the program from there.
+It runs as a background service and starts with Windows. The icon next to the clock shows whether the server is answering, and you can pause the program from there. You can turn the icon off: the service keeps working, and you open the window from the Start menu when you need it.
+
+The interface is in English and Russian, with light and dark themes. At first it follows Windows. The switches are in the lower left corner of the window.
 
 ## If the server doesn't answer
 
@@ -48,15 +47,43 @@ The whole-internet block stays in place after a reboot and if the service itself
 <td>Shows what is blocked and what still works</td>
 <td>Click an address in the log to set a rule for it</td>
 </tr>
+<tr>
+<td><img src="docs/rules.webp" alt="Rules: the order, the sites and the DNS server of each rule"></td>
+<td><img src="docs/servers.webp" alt="DNS servers with their response time"></td>
+</tr>
+<tr>
+<td>The first matching rule from the top applies</td>
+<td>The check shows how fast each server answers</td>
+</tr>
 </table>
+
+## Rules and DNS servers
+
+A rule sends the chosen sites to another DNS server, opens them directly or blocks them. A rule can:
+
+- match `example.com` with its subdomains, only `=example.com`, or a mask such as `*.example.*`
+- take its sites from a text list or a hosts file
+- use a specific connection, for example a work VPN, and be skipped while that connection is down
+- require DNSSEC, checked by the server or on your computer
+
+Supported servers: plain DNS, DoH, DoH3, DoT, DoQ, DNSCrypt, anonymized DNSCrypt with relays, and NextDNS. You can paste a `sdns://` stamp or load a public list, measure all its servers and keep the fast ones. Several servers can be joined into a pool.
+
+> [!NOTE]
+> Rules apply to programs that ask Windows for an address, which is nearly all of them. A program that contacts its own DNS server directly bypasses the rules. In every mode except "Open everything directly" such queries on ports 53 and 853 are blocked.
+
+## Moving to another computer
+
+In the settings, save everything to a file: the server link, DNS servers, rules, lists and appearance. On the new computer choose "Load your settings" on the first screen.
+
+Keep the file like a password. Anyone who has it can use your server.
 
 ## Installation
 
 1. Download `SmartDNS.exe` from the [releases](../../releases/latest) page and run it.
-2. Paste a link like `https://dns.example.com:8443/dns-query/…`. You get it from the server owner or the Smart DNS bot.
+2. Paste a link like `https://dns.example.com:8443/dns-query/…`. You get it from the server owner or the Smart DNS bot. If you don't have a server, choose NextDNS, another DNS or only your own rules.
 3. Allow the changes when Windows asks.
 
-You need 64-bit Windows 10 or 11 and your own Smart DNS server. The program does not work with ordinary public DNS services.
+You need 64-bit Windows 10 or 11. Your IP is hidden from the listed sites only with your own Smart DNS server. An ordinary DNS service does not hide it.
 
 > [!NOTE]
 > The file has no digital signature yet, so Windows may show "Windows protected your PC". Click "More info", then "Run anyway". To check the checksum, run `Get-FileHash .\SmartDNS.exe` in PowerShell.
@@ -69,7 +96,9 @@ Uninstall it like any other program, in Settings under Apps. Your previous DNS s
 - Queries go to the server over DNS over HTTPS.
 - The Windows firewall (WFP) does the blocking. In every mode except "Open everything directly" it also blocks other DNS servers on ports 53 and 853.
 - The server link is stored in `C:\ProgramData\SmartDNS`, and only an administrator can read it.
-- The log is kept in memory and is never sent anywhere. There is no telemetry.
+- The server's site list is updated every hour.
+- The log is kept in memory. If you turn on the log file, it stays on your computer for 30 days. There is no telemetry.
+- The settings can be locked so that only an administrator can change them.
 
 ## Development
 
@@ -98,5 +127,5 @@ bash e2e/life.sh <folder>
 GitHub Actions builds the release. Raise the version in `wails.json` and `main.go`, then push a tag with the same number:
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```

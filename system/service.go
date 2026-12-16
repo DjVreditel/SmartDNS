@@ -67,6 +67,7 @@ func (service) Execute(_ []string, requests <-chan svc.ChangeRequest, status cha
 }
 
 type keeper struct {
+	ctx      context.Context
 	engine   *core.Engine
 	firewall Firewall
 	changed  chan struct{}
@@ -75,22 +76,32 @@ type keeper struct {
 }
 
 func startKeeper(ctx context.Context) (*keeper, error) {
-	k := &keeper{changed: make(chan struct{}, 1)}
+	k := &keeper{ctx: ctx, changed: make(chan struct{}, 1)}
 	resolver := &Resolver{}
+	programs := &programs{}
+	journal := newFileLog(programs)
 	var err error
-	k.engine, err = core.NewEngine(DataDir(), resolver.Ask, resolver.Owned, nil, func() {
+	k.engine, err = core.NewEngine(DataDir(), core.Network{Direct: resolver.Ask, Owned: resolver.Owned, Via: resolver.Via}, nil, func() {
 		select {
 		case k.changed <- struct{}{}:
 		default:
 		}
-	})
+	}, journal.add)
 	if err != nil {
 		return nil, err
 	}
-	if err := serveAPI(ctx, k.engine); err != nil {
+	go journal.run(ctx, func() core.LogLevel { return k.engine.Settings().FileLog })
+	go programs.run(ctx, k.engine.SetProgram)
+	if err := serveAPI(ctx, k.engine, resolver); err != nil {
 		return nil, err
 	}
-	addr, err := core.Serve(ctx, k.engine, "53")
+	go k.engine.Run(ctx)
+	k.apply()
+	return k, nil
+}
+
+func (k *keeper) listen() {
+	addr, err := core.Serve(k.ctx, k.engine, "53")
 	if err == nil {
 		k.listener, _, err = net.SplitHostPort(addr)
 	}
@@ -98,12 +109,12 @@ func startKeeper(ctx context.Context) (*keeper, error) {
 		slog.Error("listen", "err", err)
 		k.engine.SetProblem(err.Error())
 	}
-	go k.engine.Run(ctx)
-	k.apply()
-	return k, nil
 }
 
 func (k *keeper) apply() {
+	if k.listener == "" {
+		k.listen()
+	}
 	p := k.engine.Policy()
 	capture := p.Active && k.listener != ""
 	err := k.firewall.Apply(p)

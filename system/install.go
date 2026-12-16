@@ -24,12 +24,13 @@ import (
 	"golang.org/x/sys/windows/svc/mgr"
 
 	"smartdns-client/core"
+	"smartdns-client/prefs"
 )
 
 const (
 	runKey       = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
 	uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SmartDNS`
-	dataAccess   = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+	dataAccess   = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;GRGX;;;IU)"
 )
 
 func withService(run func(*mgr.Service) error) error {
@@ -101,9 +102,11 @@ func askAnyone(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
 	return r, nil
 }
 
+const Standalone = "--standalone"
+
 func Install(text, version string) error {
 	var serverIP string
-	if text != "" {
+	if text != "" && text != Standalone {
 		link, err := core.ParseLink(text)
 		if err != nil {
 			return err
@@ -131,18 +134,7 @@ func Install(text, version string) error {
 
 func prepareData(link, serverIP string) error {
 	dir := DataDir()
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	descriptor, err := windows.SecurityDescriptorFromString(dataAccess)
-	if err != nil {
-		return err
-	}
-	acl, _, err := descriptor.DACL()
-	if err != nil {
-		return err
-	}
-	if err := windows.SetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION|windows.PROTECTED_DACL_SECURITY_INFORMATION, nil, nil, acl, nil); err != nil {
+	if err := protect(dir, dataAccess); err != nil {
 		return err
 	}
 	if link == "" {
@@ -152,7 +144,10 @@ func prepareData(link, serverIP string) error {
 	if err != nil {
 		return err
 	}
-	config.Link, config.ServerIP, config.On = strings.TrimSpace(link), serverIP, true
+	config.Link, config.ServerIP, config.On, config.Standalone = strings.TrimSpace(link), serverIP, true, link == Standalone
+	if config.Standalone {
+		config.Link = ""
+	}
 	os.Remove(filepath.Join(dir, "routes.txt"))
 	return config.Save(dir)
 }
@@ -236,11 +231,24 @@ func setValues(path string, values map[string]any) error {
 	return err
 }
 
+func setRunKey() error {
+	return setValues(runKey, map[string]any{ServiceName: `"` + InstalledExe() + `" --tray`})
+}
+
+func removeRunKey() {
+	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, runKey, registry.SET_VALUE); err == nil {
+		k.DeleteValue(ServiceName)
+		k.Close()
+	}
+}
+
 func register(version string) error {
 	exe := InstalledExe()
 	quoted := `"` + exe + `"`
-	if err := setValues(runKey, map[string]any{ServiceName: quoted + " --tray"}); err != nil {
-		return err
+	if Autostart() {
+		if err := setRunKey(); err != nil {
+			return err
+		}
 	}
 	if err := setValues(uninstallKey, map[string]any{"DisplayName": Title, "DisplayVersion": version, "Publisher": Title, "DisplayIcon": exe,
 		"InstallLocation": InstallDir(), "UninstallString": quoted + " uninstall", "QuietUninstallString": quoted + " uninstall --quiet", "NoModify": 1, "NoRepair": 1, "EstimatedSize": 16000}); err != nil {
@@ -257,7 +265,7 @@ func register(version string) error {
 	s, err := m.OpenService(ServiceName)
 	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
 		s, err = m.CreateService(ServiceName, exe, mgr.Config{StartType: mgr.StartAutomatic, DisplayName: Title,
-			Description: "Отправляет запросы DNS на ваш сервер Smart DNS и закрывает сайты, когда он не отвечает", Dependencies: []string{"BFE", "nsi", "Tcpip"}}, "service")
+			Description: prefs.T("Отправляет запросы DNS на ваш сервер Smart DNS и закрывает сайты, когда он не отвечает", "Sends DNS queries to your Smart DNS server and blocks sites when it does not answer"), Dependencies: []string{"BFE", "nsi", "Tcpip"}}, "service")
 	}
 	if err != nil {
 		return err
@@ -311,12 +319,9 @@ func Uninstall() error {
 		return err
 	}
 	closeWindows()
-	if k, opened := registry.OpenKey(registry.LOCAL_MACHINE, runKey, registry.SET_VALUE); opened == nil {
-		k.DeleteValue(ServiceName)
-		k.Close()
-	}
+	removeRunKey()
 	registry.DeleteKey(registry.LOCAL_MACHINE, uninstallKey)
-	registry.DeleteKey(registry.LOCAL_MACHINE, resultKey)
+	registry.DeleteKey(registry.LOCAL_MACHINE, optionsKey)
 	os.Remove(shortcutPath())
 	err = os.RemoveAll(DataDir())
 	return errors.Join(err, removeFolderLater(InstallDir()))

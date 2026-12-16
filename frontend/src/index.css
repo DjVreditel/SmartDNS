@@ -24,6 +24,14 @@
     --mono: 'Geist Mono Variable', Consolas, monospace;
 }
 
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -111,7 +119,9 @@ svg {
 }
 
 button,
-input {
+input,
+select,
+textarea {
     font: inherit;
     color: inherit;
 }
@@ -361,6 +371,20 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
     outline-offset: 2px;
 }
 
+.preferences {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.preferences .segments label {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 13px;
+}
+
 .choice {
     position: relative;
     display: flex;
@@ -526,16 +550,26 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
     color: var(--accent-text);
 }
 
-.rail small {
+.rail .preferences {
     margin-top: auto;
-    padding: 0 12px;
+}
+
+.rail small {
+    padding: 12px 12px 0;
     color: var(--muted);
 }
 
 .alone {
+    position: relative;
     display: grid;
     align-items: center;
     height: 100%;
+}
+
+.alone > .preferences {
+    position: absolute;
+    top: 16px;
+    right: 16px;
 }
 
 .alone .page {
@@ -766,6 +800,7 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
 .check,
 .filters {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -781,7 +816,7 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
 
 .filters input:not([type='checkbox'], [type='radio']) {
     flex: 1;
-    min-width: 0;
+    min-width: 120px;
     height: 36px;
 }
 
@@ -891,6 +926,420 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
     .page {
+        animation: none;
+    }
+}
+
+input[type='checkbox']:not(.switch) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+textarea,
+select {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--body);
+}
+
+textarea {
+    padding: 8px 12px;
+    resize: vertical;
+    field-sizing: content;
+    min-height: 64px;
+    max-height: 240px;
+    user-select: text;
+}
+
+select {
+    appearance: none;
+    height: 40px;
+    padding: 0 36px 0 12px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+option,
+optgroup {
+    background: var(--card);
+    color: var(--text);
+}
+
+textarea:focus-visible,
+select:focus-visible {
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+    outline-offset: 0;
+}
+
+select:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.select {
+    position: relative;
+    display: block;
+}
+
+.select svg {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: var(--soft);
+    pointer-events: none;
+}
+
+.check {
+    flex-wrap: nowrap;
+}
+
+.form,
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    align-items: start;
+}
+
+.toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.toggle input[type='checkbox']:not(.switch) {
+    margin-top: 3px;
+}
+
+.toggle span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.measure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--soft);
+}
+
+.measure > * {
+    overflow-wrap: anywhere;
+}
+
+.link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--accent-text);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.link:not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.link:disabled {
+    opacity: 0.6;
+}
+
+.link.back {
+    align-self: flex-start;
+}
+
+.secondary.danger {
+    color: var(--bad);
+}
+
+.secondary.tall {
+    height: 40px;
+}
+
+.actions.wrap {
+    flex-wrap: wrap;
+}
+
+.site-card .segments {
+    margin-top: 0;
+}
+
+.site-card .actions {
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.list {
+    padding: 8px 20px;
+}
+
+.list > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+}
+
+.list > p {
+    padding-bottom: 12px;
+}
+
+.list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    border-top: 1px solid var(--line);
+}
+
+.list > ul:first-child > li:first-child {
+    border-top: 0;
+}
+
+.list .row {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 0;
+    border-radius: 8px;
+    text-align: left;
+}
+
+.list .row > span {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.list .row strong,
+.list .row small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list .row > small {
+    flex: none;
+    max-width: 45%;
+    margin-left: auto;
+}
+
+.list .row > svg {
+    color: var(--soft);
+}
+
+.list .row:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.list .off .row {
+    opacity: 0.55;
+}
+
+.icon-button:disabled {
+    opacity: 0.3;
+}
+
+.list .icon-button + .icon-button {
+    margin-left: -8px;
+}
+
+.ways h2 {
+    padding: 12px 0;
+}
+
+.web li {
+    content-visibility: auto;
+    contain-intrinsic-height: 60px;
+    justify-content: space-between;
+    padding: 8px 0;
+}
+
+.web .toggle {
+    flex: 1;
+}
+
+.rtt {
+    flex: none;
+    font-size: 14px;
+    color: var(--soft);
+}
+
+.rtt.good {
+    color: var(--good);
+}
+
+.rtt.warn {
+    color: var(--warn);
+}
+
+.rtt.bad {
+    color: var(--bad);
+}
+
+.choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.choices:has(.choice) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.choices legend {
+    padding: 0 0 8px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.choices .choice {
+    padding: 10px 12px;
+    border-radius: 9px;
+}
+
+.choices .choice span {
+    gap: 0;
+}
+
+details summary {
+    width: fit-content;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+details[open] summary {
+    margin-bottom: 12px;
+}
+
+dialog {
+    width: min(560px, calc(100vw - 48px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 16px 48px #00000040;
+    overflow: hidden;
+}
+
+dialog[open] {
+    display: flex;
+    animation: enter 200ms var(--ease);
+}
+
+dialog::backdrop {
+    background: #00000066;
+}
+
+dialog form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+}
+
+dialog header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 12px 24px;
+}
+
+.dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 4px 24px 20px;
+    overflow-y: auto;
+}
+
+.dialog-body p {
+    color: var(--soft);
+    text-wrap: pretty;
+}
+
+dialog footer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--line);
+}
+
+dialog footer .actions {
+    justify-content: flex-end;
+}
+
+dialog footer .danger {
+    margin-right: auto;
+}
+
+.route.plain {
+    padding-bottom: 24px;
+}
+
+.alone {
+    align-items: safe center;
+}
+
+.journal.detailed li {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+.journal li p {
+    flex-basis: 100%;
+    padding-left: 80px;
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    dialog[open] {
         animation: none;
     }
 }

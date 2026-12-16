@@ -30,6 +30,10 @@ type world struct {
 
 func office(name string) bool { return strings.HasSuffix(name, ".office.example") }
 
+func network(direct Ask) Network {
+	return Network{Direct: direct, Owned: office, Via: func(name string) (Ask, Control, bool) { return direct, nil, name == "up" }}
+}
+
 func answer(q *dns.Msg, ip string) *dns.Msg {
 	r := new(dns.Msg).SetReply(q)
 	if q.Question[0].Qtype == dns.TypeA {
@@ -72,14 +76,14 @@ func newWorld(t *testing.T, mode Mode) *world {
 		return answer(q, "203.0.113.9"), nil
 	}
 	dir := t.TempDir()
-	cfg := Config{Link: w.server.URL + "/dns-query/" + token, On: true, Mode: mode, Rules: map[string]Action{"ads.example": Block, "home.listed.example": Direct}}
+	cfg := Config{Link: w.server.URL + "/dns-query/" + token, On: true, Mode: mode, Old: map[string]Action{"ads.example": Block, "home.listed.example": Direct}}
 	if err := cfg.Save(dir); err != nil {
 		t.Fatal(err)
 	}
 	pool := x509.NewCertPool()
 	pool.AddCert(w.server.Certificate())
 	var err error
-	if w.engine, err = NewEngine(dir, direct, office, &tls.Config{RootCAs: pool}, func() {}); err != nil {
+	if w.engine, err = NewEngine(dir, network(direct), &tls.Config{RootCAs: pool}, func() {}, nil); err != nil {
 		t.Fatal(err)
 	}
 	w.engine.probe(t.Context())
@@ -207,11 +211,12 @@ func TestSettingsSurviveARestart(t *testing.T) {
 		t.Fatal("bad input was accepted")
 	}
 	w.engine.SetMode(Lock)
-	again, err := NewEngine(w.engine.dir, w.engine.direct, office, nil, func() {})
+	again, err := NewEngine(w.engine.dir, w.engine.net, nil, func() {}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := again.State(); s.Mode != Lock || s.Rules["shop.example"] != Direct || s.RouteCount != 2 {
+	rule, _ := again.pick("a.shop.example")
+	if s := again.State(); s.Mode != Lock || rule.Action != Direct || s.RouteCount != 2 {
 		t.Fatalf("%+v", s)
 	}
 }
@@ -264,14 +269,14 @@ func TestParseLink(t *testing.T) {
 func TestJournalMergesRepeats(t *testing.T) {
 	var j journal
 	for range 3 {
-		j.add("a.example", ViaDirect, "", 0)
+		j.add(Event{Name: "a.example", Via: ViaDirect})
 	}
-	j.add("b.example", ViaDirect, "", 0)
+	j.add(Event{Name: "b.example", Via: ViaDirect})
 	if l := j.list(); len(l) != 2 || l[0].Count != 3 {
 		t.Fatal(l)
 	}
 	for i := range 2500 {
-		j.add(strings.Repeat("x", i%50+1)+string(rune('a'+i%26))+".example", ViaServer, "", 0)
+		j.add(Event{Name: strings.Repeat("x", i%50+1) + string(rune('a'+i%26)) + ".example", Via: ViaServer})
 	}
 	if n := len(j.list()); n > journalSize {
 		t.Fatal(n)

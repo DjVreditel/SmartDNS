@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export function useAction(after: () => Promise<void>) {
+export function useAction(after?: () => Promise<void>) {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
@@ -9,7 +9,7 @@ export function useAction(after: () => Promise<void>) {
         setError('');
         try {
             await action();
-            await after();
+            await after?.();
             return true;
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : String(reason));

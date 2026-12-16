@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v2"
@@ -16,12 +15,13 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	win "golang.org/x/sys/windows"
 
+	"smartdns-client/prefs"
 	"smartdns-client/system"
 	"smartdns-client/tray"
 )
 
 const (
-	version = "1.0.0"
+	version = "1.1.0"
 	idYes   = 6
 )
 
@@ -39,26 +39,28 @@ func main() {
 	case "--tray":
 		tray.Run()
 	case "install":
-		link := ""
-		if len(os.Args) > 2 {
-			link = os.Args[2]
-		}
-		elevated(func() error { return system.Install(link, version) })
+		elevated(func() error { return system.Install(argument(2), version) })
 	case "connect":
 		if len(os.Args) < 3 {
 			exit(errors.New("usage: SmartDNS.exe connect <link>"))
 		}
 		err := connect(os.Args[2])
 		if err == nil {
-			err = exec.Command(system.InstalledExe()).Start()
+			err = system.Open(system.InstalledExe())
 		}
-		exit(err)
+		exit(translated(err))
+	case "export":
+		elevated(func() error { return exportTo(argument(2)) })
+	case "import":
+		elevated(func() error { return importFrom(argument(2)) })
+	case "option":
+		elevated(func() error { return system.SetOption(argument(2), argument(3)) })
 	case "start":
 		elevated(system.StartService)
 	case "restore":
 		elevated(system.StopService)
 	case "uninstall":
-		if !system.Quiet() && message("Удалить Smart DNS с этого компьютера? Прежние настройки DNS вернутся.", win.MB_YESNO|win.MB_ICONQUESTION) != idYes {
+		if !system.Quiet() && message(prefs.T("Удалить Smart DNS с этого компьютера? Прежние настройки DNS вернутся.", "Remove Smart DNS from this computer? Your previous DNS settings will come back."), win.MB_YESNO|win.MB_ICONQUESTION) != idYes {
 			return
 		}
 		if !system.Admin() {
@@ -74,6 +76,13 @@ func main() {
 	default:
 		exit(window())
 	}
+}
+
+func argument(i int) string {
+	if i < len(os.Args) {
+		return os.Args[i]
+	}
+	return ""
 }
 
 func elevated(run func() error) {
@@ -105,17 +114,34 @@ func report(err error) {
 		return
 	}
 	if err != nil {
-		message(err.Error(), win.MB_ICONERROR)
+		message(prefs.Message(err.Error()), win.MB_ICONERROR)
 		return
 	}
-	message("Smart DNS удалён, прежние настройки DNS вернулись.", win.MB_ICONINFORMATION)
+	message(prefs.T("Smart DNS удалён, прежние настройки DNS вернулись.", "Smart DNS is removed, your previous DNS settings are back."), win.MB_ICONINFORMATION)
+}
+
+func windowTheme() windows.Theme {
+	switch prefs.Load().Theme {
+	case prefs.Light:
+		return windows.Light
+	case prefs.Dark:
+		return windows.Dark
+	}
+	return windows.SystemDefault
 }
 
 func window() error {
-	app := &App{}
+	app := &App{lists: map[string]system.List{}}
+	id := "smartdns-client-window"
+	if system.Admin() {
+		id += "-admin"
+	}
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return err
+	}
+	if documents, err := win.KnownFolderPath(win.FOLDERID_Documents, 0); err == nil {
+		os.Chdir(documents)
 	}
 	return wails.Run(&options.App{
 		Title:            system.Title,
@@ -128,14 +154,14 @@ func window() error {
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
 		Bind:             []any{app},
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "smartdns-client-window",
+			UniqueId: id,
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) {
 				runtime.WindowUnminimise(app.ctx)
 				runtime.Show(app.ctx)
 			},
 		},
 		Windows: &windows.Options{
-			Theme:               windows.SystemDefault,
+			Theme:               windowTheme(),
 			WebviewUserDataPath: filepath.Join(cache, "SmartDNS"),
 			CustomTheme: &windows.ThemeSettings{
 				DarkModeTitleBar:           windows.RGB(16, 19, 18),

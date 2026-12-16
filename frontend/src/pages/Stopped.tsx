@@ -1,5 +1,6 @@
 import Notice from 'shared/components/Notice';
 import PageHeader from 'shared/components/PageHeader';
+import { t } from 'shared/helpers/language';
 import { useAction } from 'shared/hooks/useAction';
 import { backend } from 'shared/services/backend';
 
@@ -8,8 +9,11 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
 
     return (
         <div className="page">
-            <PageHeader title="Служба Smart DNS не запущена">
-                Пока она не работает, сайты могут не открываться: запросы некому отправить на сервер.
+            <PageHeader title={t('Служба Smart DNS не запущена', 'The Smart DNS service is not running')}>
+                {t(
+                    'Пока она не работает, сайты могут не открываться: запросы некому отправить на сервер.',
+                    'While it is stopped, sites may not open because nothing sends queries to the server.',
+                )}
             </PageHeader>
             {error && <Notice kind="bad">{error}</Notice>}
             <div className="actions">
@@ -19,7 +23,7 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
                     disabled={busy}
                     onClick={() => run(() => backend.StartService())}
                 >
-                    Запустить
+                    {t('Запустить', 'Start')}
                 </button>
                 <button
                     type="button"
@@ -27,12 +31,14 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
                     disabled={busy}
                     onClick={() => run(() => backend.StopService())}
                 >
-                    Вернуть обычный интернет
+                    {t('Вернуть обычный интернет', 'Restore normal internet')}
                 </button>
             </div>
             <p className="footnote">
-                Вторая кнопка вернёт прежние настройки DNS и снимет все запреты. Smart DNS включится снова, когда вы нажмёте
-                «Запустить» или перезагрузите компьютер.
+                {t(
+                    'Вторая кнопка вернёт прежние настройки DNS и снимет все запреты. Smart DNS включится снова, когда вы нажмёте «Запустить» или перезагрузите компьютер.',
+                    'The second button brings your previous DNS settings back and removes all blocks. Smart DNS turns on again when you click "Start" or restart the computer.',
+                )}
             </p>
         </div>
     );

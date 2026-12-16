@@ -2,24 +2,34 @@ import { useState } from 'react';
 import Connect from 'pages/Connect';
 import Journal from 'pages/Journal';
 import Protection from 'pages/Protection';
-import Sites from 'pages/Sites';
+import Rules from 'pages/Rules';
+import Servers from 'pages/Servers';
+import Settings from 'pages/Settings';
 import Stopped from 'pages/Stopped';
+import Notice from 'shared/components/Notice';
+import { t } from 'shared/helpers/language';
 import { usePoll } from 'shared/hooks/usePoll';
+import { usePreferences } from 'shared/hooks/usePreferences';
+import { useSettings } from 'shared/hooks/useSettings';
 import { backend } from 'shared/services/backend';
+import type { Preferences } from 'shared/services/types';
+import PreferencesBar from './components/PreferencesBar';
 import Rail, { type PageId } from './components/Rail';
 
 const loadStatus = () => backend.Status();
 
-export default function App() {
+export default function App({ initial }: { initial: Preferences }) {
     const [page, setPage] = useState<PageId>('protection');
     const [relink, setRelink] = useState(false);
     const [site, setSite] = useState('');
 
+    const { preferences, change } = usePreferences(initial);
     const { data: status, refresh } = usePoll(loadStatus, 1000);
+    const { settings, save } = useSettings(status?.state.revision ?? 0);
 
     const openRule = (name: string) => {
         setSite(name);
-        setPage('sites');
+        setPage('rules');
     };
 
     const select = (next: PageId) => {
@@ -34,25 +44,60 @@ export default function App() {
     if (!installed || relink || (running && state.health === 'unlinked')) {
         return (
             <main className="alone">
-                <Connect cancellable={relink} onDone={refresh} onClose={() => setRelink(false)} />
+                <PreferencesBar value={preferences} onChange={change} />
+                <Connect relinking={relink} linked={state.linked} onDone={refresh} onClose={() => setRelink(false)} />
             </main>
         );
     }
     if (!running) {
         return (
             <main className="alone">
+                <PreferencesBar value={preferences} onChange={change} />
                 <Stopped onDone={refresh} />
             </main>
         );
     }
     return (
         <div className="app">
-            <Rail page={page} version={version} onSelect={select} />
+            <Rail page={page} version={version} preferences={preferences} onPreferences={change} onSelect={select} />
             <main>
                 <div key={page} className="page">
-                    {page === 'protection' && <Protection state={state} onChanged={refresh} onRelink={() => setRelink(true)} />}
-                    {page === 'sites' && <Sites key={site} state={state} initial={site} onChanged={refresh} />}
-                    {page === 'journal' && <Journal onRule={openRule} />}
+                    {state.locked && (
+                        <Notice
+                            kind="info"
+                            title={t(
+                                'Менять настройки может только администратор',
+                                'Only an administrator can change the settings',
+                            )}
+                            action={
+                                <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={() => backend.ReopenAsAdmin().catch(() => undefined)}
+                                >
+                                    {t('Открыть от его имени', 'Open as administrator')}
+                                </button>
+                            }
+                        />
+                    )}
+                    {settings && page === 'protection' && (
+                        <Protection state={state} settings={settings} onChanged={refresh} onRelink={() => setRelink(true)} />
+                    )}
+                    {settings && page === 'rules' && (
+                        <Rules key={site} state={state} settings={settings} initial={site} onSave={save} />
+                    )}
+                    {settings && page === 'servers' && <Servers settings={settings} onSave={save} />}
+                    {settings && page === 'journal' && <Journal fileLog={settings.fileLog !== 'off'} onRule={openRule} />}
+                    {settings && page === 'settings' && (
+                        <Settings
+                            state={state}
+                            settings={settings}
+                            preferences={preferences}
+                            onPreferences={change}
+                            onSave={save}
+                            onChanged={refresh}
+                        />
+                    )}
                 </div>
             </main>
         </div>

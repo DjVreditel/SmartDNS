@@ -5,5 +5,5 @@ export default defineConfig({
     base: './',
     plugins: [react()],
     resolve: { tsconfigPaths: true },
-    build: { target: 'es2023' },
+    build: { target: 'es2023', cssTarget: 'chrome111' },
 });

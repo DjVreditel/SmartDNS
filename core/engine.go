@@ -4,9 +4,10 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"maps"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -28,23 +29,32 @@ const (
 const shortTTL = 15
 
 type State struct {
-	Health     Health            `json:"health"`
-	On         bool              `json:"on"`
-	ResumeAt   int64             `json:"resumeAt"`
-	Mode       Mode              `json:"mode"`
-	Host       string            `json:"host"`
-	ServerIP   string            `json:"serverIp"`
-	Rules      map[string]Action `json:"rules"`
-	RouteCount int               `json:"routeCount"`
-	Since      int64             `json:"since"`
-	Problem    string            `json:"problem"`
+	Health     Health `json:"health"`
+	On         bool   `json:"on"`
+	ResumeAt   int64  `json:"resumeAt"`
+	Mode       Mode   `json:"mode"`
+	Host       string `json:"host"`
+	ServerIP   string `json:"serverIp"`
+	Linked     bool   `json:"linked"`
+	Main       string `json:"main"`
+	RouteCount int    `json:"routeCount"`
+	Since      int64  `json:"since"`
+	Problem    string `json:"problem"`
+	Revision   int64  `json:"revision"`
+}
+
+type Network struct {
+	Direct Ask
+	Owned  func(name string) bool
+	Via    func(name string) (ask Ask, bind Control, up bool)
 }
 
 type Engine struct {
 	dir      string
-	direct   Ask
-	owned    func(name string) bool
+	net      Network
 	tls      *tls.Config
+	checker  *validator
+	note     func(Event)
 	onChange func()
 	journal  journal
 	wake     chan struct{}
@@ -60,22 +70,30 @@ type Engine struct {
 	fails    int
 	resumeAt time.Time
 	problem  string
+	revision int64
+	matchers []matcher
+	opened   map[string]Upstream
 }
 
-func NewEngine(dir string, direct Ask, owned func(string) bool, tlsConfig *tls.Config, onChange func()) (*Engine, error) {
+func NewEngine(dir string, network Network, tlsConfig *tls.Config, onChange func(), note func(Event)) (*Engine, error) {
 	cfg, err := LoadConfig(dir)
 	if err != nil {
 		return nil, err
 	}
-	e := &Engine{dir: dir, direct: direct, owned: owned, tls: tlsConfig, onChange: onChange, cfg: cfg, health: Unlinked, since: time.Now(), wake: make(chan struct{}, 1)}
+	e := &Engine{dir: dir, net: network, tls: tlsConfig, onChange: onChange, note: note, cfg: cfg, health: Unlinked, since: time.Now(), wake: make(chan struct{}, 1),
+		checker: newValidator(), revision: time.Now().UnixMilli(), opened: map[string]Upstream{}}
+	e.compile()
 	if cfg.Link == "" {
+		if cfg.Standalone {
+			e.health = Connecting
+		}
 		return e, nil
 	}
 	if e.link, err = ParseLink(cfg.Link); err != nil {
 		return nil, err
 	}
 	e.health = Connecting
-	e.up = newUpstream(e.link, direct, e.serverIP, e.setServerIP, tlsConfig)
+	e.up = newUpstream(e.link, network.Direct, e.serverIP, e.setServerIP, tlsConfig)
 	if data, err := os.ReadFile(filepath.Join(dir, "routes.txt")); err == nil {
 		e.routes = ParseRoutes(string(data))
 	}
@@ -118,23 +136,159 @@ func (e *Engine) SetPower(on bool, pause time.Duration) error {
 	})
 }
 
+func (e *Engine) compile() {
+	e.matchers = make([]matcher, len(e.cfg.Settings.Rules))
+	for i, rule := range e.cfg.Settings.Rules {
+		e.matchers[i] = newMatcher(rule.Hosts, readList(e.dir, rule))
+	}
+	for _, up := range e.opened {
+		up.Close()
+	}
+	clear(e.opened)
+	e.revision++
+}
+
+func (e *Engine) Settings() Settings {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.cfg.Settings
+}
+
+func (e *Engine) SetSettings(next Settings) error {
+	next.fill()
+	if err := next.Check(); err != nil {
+		return err
+	}
+	return e.change(func() {
+		for i := range next.Rules {
+			next.Rules[i].FileCount = 0
+			for _, old := range e.cfg.Settings.Rules {
+				if old.ID == next.Rules[i].ID && next.Rules[i].File != "" {
+					next.Rules[i].FileCount = old.FileCount
+				}
+			}
+		}
+		for _, old := range e.cfg.Settings.Rules {
+			if !slices.ContainsFunc(next.Rules, func(r Rule) bool { return r.ID == old.ID && r.File != "" }) {
+				os.Remove(listPath(e.dir, old.ID))
+			}
+		}
+		e.cfg.Settings = next
+		e.compile()
+		e.restart()
+	})
+}
+
+func (e *Engine) restart() {
+	if e.up == nil && e.cfg.Standalone {
+		e.health, e.fails, e.lastOK, e.since = Connecting, 0, time.Time{}, time.Now()
+		e.nudge()
+	}
+}
+
+func (e *Engine) SetList(id, file, text string) (int, error) {
+	if len(text) > listLimit {
+		return 0, errors.New("Файл больше 16 МБ")
+	}
+	names := ParseHosts(text)
+	if len(names) == 0 {
+		return 0, errors.New("В файле нет адресов сайтов")
+	}
+	e.mu.RLock()
+	i := slices.IndexFunc(e.cfg.Settings.Rules, func(r Rule) bool { return r.ID == id })
+	e.mu.RUnlock()
+	if i < 0 {
+		return 0, errors.New("Настройки повреждены")
+	}
+	if err := os.MkdirAll(filepath.Join(e.dir, "lists"), 0o700); err != nil {
+		return 0, err
+	}
+	if err := writeFile(listPath(e.dir, id), []byte(strings.Join(names, "\n")+"\n")); err != nil {
+		return 0, err
+	}
+	return len(names), e.change(func() {
+		rules := slices.Clone(e.cfg.Settings.Rules)
+		for i := range rules {
+			if rules[i].ID == id {
+				rules[i].File, rules[i].FileCount = file, len(names)
+			}
+		}
+		e.cfg.Settings.Rules = rules
+		e.compile()
+	})
+}
+
 func (e *Engine) SetRule(text string, action Action) error {
-	name, ok := CleanName(text)
+	name, ok := CleanMask(text)
 	if !ok {
 		return errors.New("Не похоже на адрес сайта")
 	}
-	if action != "" && !action.valid() {
+	if action != "" && action != Smart && action != Direct && action != Block {
 		return errors.New("unknown action")
 	}
-	return e.change(func() {
-		rules := maps.Clone(e.cfg.Rules)
-		if action == "" {
-			delete(rules, name)
-		} else {
-			rules[name] = action
+	next := e.Settings()
+	next.Rules = slices.Clone(next.Rules)
+	own := slices.IndexFunc(next.Rules, func(r Rule) bool { return r.File == "" && len(r.Hosts) == 1 && r.Hosts[0] == name })
+	switch {
+	case own >= 0 && action == "":
+		next.Rules = slices.Delete(next.Rules, own, own+1)
+	case own >= 0:
+		rule := next.Rules[own]
+		next.Rules[own] = Rule{ID: rule.ID, Name: rule.Name, Hosts: rule.Hosts, Action: action}
+	case action != "":
+		at := len(next.Rules)
+		e.mu.RLock()
+		for i, m := range e.matchers {
+			if m.match(strings.TrimPrefix(name, "=")) != "" {
+				at = i
+				break
+			}
 		}
-		e.cfg.Rules = rules
-	})
+		e.mu.RUnlock()
+		next.Rules = slices.Insert(next.Rules, at, Rule{ID: NewID(), Name: name, Hosts: []string{name}, Action: action})
+	}
+	return e.SetSettings(next)
+}
+
+type Backup struct {
+	Version  int               `json:"version"`
+	Link     string            `json:"link"`
+	Mode     Mode              `json:"mode"`
+	Settings Settings          `json:"settings"`
+	Lists    map[string]string `json:"lists"`
+}
+
+func (e *Engine) Backup() Backup {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	b := Backup{Version: 1, Link: e.cfg.Link, Mode: e.cfg.Mode, Settings: e.cfg.Settings, Lists: map[string]string{}}
+	for _, rule := range e.cfg.Settings.Rules {
+		if rule.File != "" {
+			b.Lists[rule.ID] = readList(e.dir, rule)
+		}
+	}
+	return b
+}
+
+func (e *Engine) Restore(b Backup) error {
+	if b.Version != 1 {
+		return errors.New("Файл сделан более новой версией программы")
+	}
+	if err := e.SetSettings(b.Settings); err != nil {
+		return err
+	}
+	for _, rule := range e.Settings().Rules {
+		if rule.File == "" {
+			continue
+		}
+		if _, err := e.SetList(rule.ID, rule.File, b.Lists[rule.ID]); err != nil {
+			return err
+		}
+	}
+	if !b.Mode.valid() {
+		return nil
+	}
+	return e.SetMode(b.Mode)
 }
 
 func (e *Engine) SetProblem(text string) {
@@ -143,7 +297,9 @@ func (e *Engine) SetProblem(text string) {
 	e.mu.Unlock()
 }
 
-func (e *Engine) active() bool { return e.cfg.On && e.resumeAt.IsZero() && e.up != nil }
+func (e *Engine) active() bool {
+	return e.cfg.On && e.resumeAt.IsZero() && (e.up != nil || e.cfg.Standalone)
+}
 
 type Policy struct {
 	Active   bool
@@ -169,7 +325,14 @@ func (e *Engine) State() State {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	s := State{Health: e.health, On: e.active(), Mode: e.cfg.Mode, Host: e.link.Host, ServerIP: e.cfg.ServerIP,
-		Rules: maps.Clone(e.cfg.Rules), RouteCount: len(e.routes), Since: e.since.UnixMilli(), Problem: e.problem}
+		Linked: e.up != nil, RouteCount: len(e.routes), Since: e.since.UnixMilli(), Problem: e.problem, Revision: e.revision}
+	if rule := e.cfg.Settings.Default; e.up == nil && rule.Action == Process {
+		if one, ok := e.cfg.Settings.server(rule.Server); ok {
+			s.Main = one.Name
+		} else if p, ok := e.cfg.Settings.pool(rule.Server); ok {
+			s.Main = p.Name
+		}
+	}
 	if !e.resumeAt.IsZero() {
 		s.ResumeAt = e.resumeAt.UnixMilli()
 	}
@@ -198,6 +361,11 @@ func (e *Engine) askServer(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
 		e.mark(Revoked)
 		return nil, err
 	}
+	e.count(err)
+	return r, err
+}
+
+func (e *Engine) count(err error) {
 	e.mu.Lock()
 	if err == nil {
 		e.fails, e.lastOK = 0, time.Now()
@@ -212,7 +380,6 @@ func (e *Engine) askServer(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
 		e.mark(Down)
 		e.nudge()
 	}
-	return r, err
 }
 
 func (e *Engine) nudge() {
@@ -223,11 +390,13 @@ func (e *Engine) nudge() {
 }
 
 func (e *Engine) Run(ctx context.Context) {
-	if e.up == nil {
+	if e.up == nil && !e.cfg.Standalone {
 		<-ctx.Done()
 		return
 	}
-	defer e.up.close()
+	if e.up != nil {
+		defer e.up.close()
+	}
 	var refreshed time.Time
 	for {
 		e.mu.Lock()
@@ -246,7 +415,7 @@ func (e *Engine) Run(ctx context.Context) {
 		if health != Up || time.Since(lastOK) > idle {
 			e.probe(ctx)
 		}
-		if e.State().Health == Up && time.Since(refreshed) > time.Hour {
+		if e.up != nil && e.State().Health == Up && time.Since(refreshed) > time.Hour {
 			if e.refreshRoutes(ctx) {
 				refreshed = time.Now()
 			} else {
@@ -265,13 +434,17 @@ func (e *Engine) Run(ctx context.Context) {
 
 func (e *Engine) probe(ctx context.Context) {
 	q := new(dns.Msg).SetQuestion("example.com.", dns.TypeA)
-	if _, err := e.askServer(ctx, q); err == nil || errors.Is(err, ErrRevoked) || ctx.Err() != nil {
+	ask := e.askMain
+	if e.up != nil {
+		ask = e.askServer
+	}
+	if _, err := ask(ctx, q); err == nil || errors.Is(err, ErrRevoked) || ctx.Err() != nil {
 		return
 	}
 	if e.State().Health == Up {
 		return
 	}
-	if _, err := e.direct(ctx, q); err != nil {
+	if _, err := e.net.Direct(ctx, q); err != nil {
 		e.mark(Offline)
 	} else {
 		e.mark(Down)
@@ -295,26 +468,31 @@ func (e *Engine) refreshRoutes(ctx context.Context) bool {
 	return writeFile(filepath.Join(e.dir, "routes.txt"), []byte(text)) == nil
 }
 
-func (e *Engine) rule(name string) (Action, string) {
-	var action Action
-	var match string
-	suffixes(name, func(s string) bool {
-		action = e.cfg.Rules[s]
-		match = s
-		return action != ""
-	})
-	if action == "" {
-		match = ""
-	}
-	return action, match
-}
-
 type Verdict struct {
 	Name     string `json:"name"`
 	Listed   string `json:"listed"`
-	Rule     Action `json:"rule"`
+	Rule     Rule   `json:"rule"`
 	RuleName string `json:"ruleName"`
 	Known    bool   `json:"known"`
+}
+
+func (e *Engine) pick(name string) (Rule, string) {
+	for i, rule := range e.cfg.Settings.Rules {
+		if rule.Off {
+			continue
+		}
+		match := e.matchers[i].match(name)
+		if match == "" {
+			continue
+		}
+		if rule.Interface != "" && e.cfg.Settings.SkipDown {
+			if _, _, up := e.net.Via(rule.Interface); !up {
+				continue
+			}
+		}
+		return rule, match
+	}
+	return e.cfg.Settings.Default, ""
 }
 
 func (e *Engine) Explain(text string) (Verdict, error) {
@@ -324,84 +502,269 @@ func (e *Engine) Explain(text string) (Verdict, error) {
 	}
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	action, match := e.rule(name)
-	return Verdict{Name: name, Listed: e.routes.Match(name), Rule: action, RuleName: match, Known: e.routes != nil}, nil
+	rule, match := e.pick(name)
+	return Verdict{Name: name, Listed: e.routes.Match(name), Rule: rule, RuleName: match, Known: e.routes != nil}, nil
 }
 
 func (e *Engine) Resolve(ctx context.Context, q *dns.Msg) *dns.Msg {
 	if len(q.Question) != 1 {
 		return fail(q, dns.RcodeFormatError)
 	}
-	start := time.Now()
 	question := q.Question[0]
 	name := strings.ToLower(strings.TrimSuffix(question.Name, "."))
-	log := func(via Via, match string) { e.journal.add(name, via, match, time.Since(start)) }
-
 	if name == "use-application-dns.net" {
 		return fail(q, dns.RcodeNameError)
 	}
-	if isLocal(name, question.Qtype) {
-		r, err := e.direct(ctx, q)
-		if err != nil {
+	event := Event{Name: name, Type: dns.TypeToString[question.Qtype], start: time.Now()}
+	r := e.route(ctx, q, &event)
+	event.fill(r)
+	e.journal.add(event)
+	if e.note != nil {
+		e.note(event)
+	}
+	return r
+}
+
+func (e *Engine) route(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
+	name, kind := event.Name, q.Question[0].Qtype
+	e.mu.RLock()
+	rule, match := e.pick(name)
+	ownHost := e.up != nil && name == e.link.Host
+	e.mu.RUnlock()
+	event.Match = match
+	if match != "" {
+		event.Rule = rule.Name
+	}
+
+	if match == "" || ownHost {
+		switch {
+		case ownHost && rule.Action != Block:
+			return e.straight(ctx, q, event, e.net.Direct, ViaDirect)
+		case isLocal(name, kind):
+			if r := e.straight(ctx, q, event, e.net.Direct, ViaLocal); event.Via != ViaFailed {
+				return r
+			}
+			event.Via = ViaLocal
 			return fail(q, dns.RcodeNameError)
+		case e.net.Owned(name):
+			return e.straight(ctx, q, event, e.net.Direct, ViaLocal)
 		}
-		log(ViaLocal, "")
+	}
+	switch rule.Action {
+	case Block:
+		event.Via = ViaBlocked
+		return fail(q, dns.RcodeNameError)
+	case Process:
+		return e.custom(ctx, q, event, rule)
+	case Direct:
+		return e.viaWindows(ctx, q, event, rule)
+	}
+	if e.up == nil {
+		return e.viaWindows(ctx, q, event, rule)
+	}
+	return e.smart(ctx, q, event)
+}
+
+func (e *Engine) straight(ctx context.Context, q *dns.Msg, event *Event, ask Ask, via Via) *dns.Msg {
+	event.Server, event.Relay = "", ""
+	r, err := ask(ctx, q)
+	if err != nil {
+		event.Via, event.Problem = ViaFailed, err.Error()
+		return fail(q, dns.RcodeServerFailure)
+	}
+	event.Via = via
+	return r
+}
+
+var errInterface = errors.New("Сетевое подключение из правила не работает")
+
+func (e *Engine) direct(name string) (Ask, Control, error) {
+	if name == "" {
+		return e.net.Direct, nil, nil
+	}
+	ask, bind, up := e.net.Via(name)
+	if !up {
+		return nil, nil, errInterface
+	}
+	return ask, bind, nil
+}
+
+func (e *Engine) viaWindows(ctx context.Context, q *dns.Msg, event *Event, rule Rule) *dns.Msg {
+	event.Interface = rule.Interface
+	ask, _, err := e.direct(rule.Interface)
+	if err != nil {
+		event.Via, event.Problem = ViaFailed, err.Error()
+		return fail(q, dns.RcodeServerFailure)
+	}
+	return e.straight(ctx, q, event, e.signed(ask, rule), ViaDirect)
+}
+
+func (e *Engine) signed(ask Ask, rule Rule) Ask {
+	if !rule.Signed && !rule.Validate {
+		return ask
+	}
+	return func(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
+		r, err := ask(ctx, withDNSSEC(q))
+		if err != nil {
+			return nil, err
+		}
+		if rule.Validate {
+			err = e.checker.Verify(ctx, ask, r)
+		} else if !r.AuthenticatedData {
+			err = ErrUnsigned
+		}
+		if err != nil {
+			return nil, err
+		}
+		r.AuthenticatedData = true
+		if opt := q.IsEdns0(); opt == nil || !opt.Do() {
+			stripDNSSEC(r, q.Question[0].Qtype)
+		}
+		if q.IsEdns0() == nil {
+			r.Extra = slices.DeleteFunc(r.Extra, func(rr dns.RR) bool { return rr.Header().Rrtype == dns.TypeOPT })
+		}
+		return r, nil
+	}
+}
+
+func (e *Engine) open(one Server, relay *Server, via string) (Upstream, error) {
+	key := one.ID + "|" + via
+	if relay != nil {
+		key += "|" + relay.ID
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if up := e.opened[key]; up != nil {
+		return up, nil
+	}
+	ask, bind, err := e.direct(via)
+	if err != nil {
+		return nil, err
+	}
+	up, err := Open(one, relay, Path{Direct: ask, Bind: bind, TLS: e.tls})
+	if err == nil {
+		e.opened[key] = up
+	}
+	return up, err
+}
+
+func (e *Engine) candidates(id string) (servers []Server, relays []Server) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	if one, ok := e.cfg.Settings.server(id); ok {
+		return []Server{one}, nil
+	}
+	p, _ := e.cfg.Settings.pool(id)
+	servers, relays = e.cfg.Settings.members(p)
+	rand.Shuffle(len(servers), func(i, j int) { servers[i], servers[j] = servers[j], servers[i] })
+	rand.Shuffle(len(relays), func(i, j int) { relays[i], relays[j] = relays[j], relays[i] })
+	return servers, relays
+}
+
+func (e *Engine) exchange(ctx context.Context, q *dns.Msg, event *Event, rule Rule) (*dns.Msg, error) {
+	if _, _, err := e.direct(rule.Interface); err != nil {
+		return nil, err
+	}
+	servers, relays := e.candidates(rule.Server)
+	last := errors.New("Выберите сервер для правила")
+	for i := range 2 {
+		if len(servers) == 0 || ctx.Err() != nil || (i == len(servers) && len(relays) < 2) {
+			break
+		}
+		one := servers[i%len(servers)]
+		var relay *Server
+		event.Server, event.Relay = one.Name, ""
+		if len(relays) > 0 {
+			relay = &relays[i%len(relays)]
+			event.Relay = relay.Name
+		}
+		up, err := e.open(one, relay, rule.Interface)
+		if err == nil {
+			var r *dns.Msg
+			if r, err = e.signed(up.Ask, rule)(ctx, q); err == nil {
+				return r, nil
+			}
+		}
+		last = err
+		if errors.Is(err, ErrUnsigned) {
+			break
+		}
+	}
+	return nil, last
+}
+
+func (e *Engine) askMain(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
+	e.mu.RLock()
+	rule := e.cfg.Settings.Default
+	e.mu.RUnlock()
+	if rule.Action != Process {
+		r, err := e.net.Direct(ctx, q)
+		e.count(err)
+		return r, err
+	}
+	rule.Signed, rule.Validate = false, false
+	r, err := e.exchange(ctx, q, &Event{}, rule)
+	e.count(err)
+	return r, err
+}
+
+func (e *Engine) custom(ctx context.Context, q *dns.Msg, event *Event, rule Rule) *dns.Msg {
+	event.Interface = rule.Interface
+	r, err := e.exchange(ctx, q, event, rule)
+	main := event.Match == ""
+	if main && e.up == nil && !errors.Is(err, ErrUnsigned) {
+		e.count(err)
+	}
+	if err == nil {
+		event.Via = ViaCustom
 		return r
 	}
-
+	event.Problem = err.Error()
 	e.mu.RLock()
-	action, match := e.rule(name)
-	listed := e.routes.Match(name)
-	guarded := listed != "" || e.routes == nil
-	mode, health, server, ownHost := e.cfg.Mode, e.health, e.address(), e.link.Host
+	open := main && e.cfg.Mode == Normal && !errors.Is(err, ErrUnsigned)
 	e.mu.RUnlock()
+	if !open {
+		event.Via = ViaClosed
+		return fail(q, dns.RcodeServerFailure)
+	}
+	return e.fallback(ctx, q, event)
+}
 
-	switch {
-	case action == Block:
-		log(ViaBlocked, match)
-		return fail(q, dns.RcodeNameError)
-	case action == "" && listed == "" && e.owned(name):
-		if r, err := e.direct(ctx, q); err == nil {
-			log(ViaLocal, "")
-			return r
-		}
-		return fail(q, dns.RcodeServerFailure)
-	case action == Direct, name == ownHost:
-		if r, err := e.direct(ctx, q); err == nil {
-			log(ViaDirect, match)
-			return r
-		}
-		log(ViaFailed, match)
-		return fail(q, dns.RcodeServerFailure)
-	}
-
-	if e.up != nil && (health == Up || health == Connecting) {
-		if r, err := e.askServer(ctx, q); err == nil {
-			if listed == "" && pointsTo(r, server) {
-				listed = name
-			}
-			if listed != "" {
-				log(ViaServer, listed)
-			} else {
-				log(ViaDirect, "")
-			}
-			return r
-		}
-	}
-	if mode == Lock || (mode == Protect && guarded) {
-		log(ViaClosed, listed)
-		return fail(q, dns.RcodeServerFailure)
-	}
-	r, err := e.direct(ctx, q)
-	if err != nil {
-		log(ViaFailed, "")
-		return fail(q, dns.RcodeServerFailure)
-	}
+func (e *Engine) fallback(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
+	r := e.straight(ctx, q, event, e.net.Direct, ViaFallback)
 	for _, rr := range r.Answer {
 		rr.Header().Ttl = min(rr.Header().Ttl, shortTTL)
 	}
-	log(ViaFallback, listed)
 	return r
+}
+
+func (e *Engine) smart(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
+	e.mu.RLock()
+	listed := e.routes.Match(event.Name)
+	guarded := listed != "" || e.routes == nil
+	mode, health, server := e.cfg.Mode, e.health, e.address()
+	e.mu.RUnlock()
+	event.Server = e.link.Host
+	if health == Up || health == Connecting {
+		r, err := e.askServer(ctx, q)
+		if err == nil {
+			if listed == "" && pointsTo(r, server) {
+				listed = event.Name
+			}
+			event.Match, event.Via = listed, ViaServer
+			if listed == "" {
+				event.Via = ViaDirect
+			}
+			return r
+		}
+		event.Problem = err.Error()
+	}
+	event.Match = listed
+	if mode == Lock || (mode == Protect && guarded) {
+		event.Via = ViaClosed
+		return fail(q, dns.RcodeServerFailure)
+	}
+	return e.fallback(ctx, q, event)
 }
 
 func pointsTo(r *dns.Msg, ip string) bool {

@@ -1,4 +1,4 @@
-param($path, $mode = '', $name = '', $action = '', [int]$pause = 0, [switch]$on)
+param($path, $mode = '', $name = '', $action = '', [int]$pause = 0, [switch]$on, $file = '')
 function Api($path, $body) {
   $p = New-Object IO.Pipes.NamedPipeClientStream('.', 'SmartDNSClient', 'InOut'); $p.Connect(3000)
   $b = [Text.Encoding]::UTF8.GetBytes($body)
@@ -6,6 +6,7 @@ function Api($path, $body) {
   $p.Write($h, 0, $h.Length); $p.Write($b, 0, $b.Length); $p.Flush()
   $r = (New-Object IO.StreamReader($p)).ReadToEnd(); $p.Dispose(); ($r -split "`r`n`r`n", 2)[1]
 }
+if ($file) { Api $path (Get-Content -Raw -Encoding UTF8 $file); return }
 if ($path) { Api $path (@{ mode = $mode; name = $name; action = $action; pause = $pause; on = [bool]$on } | ConvertTo-Json -Compress); return }
 function Name($n) { try { (Resolve-DnsName $n -Type A -DnsOnly -ErrorAction Stop | Where-Object IPAddress).IPAddress -join ',' } catch { $_.Exception.Message -replace "^$n : ", '' } }
 function Dial($h, $p) { $c = New-Object Net.Sockets.TcpClient; try { $ok = $c.ConnectAsync($h, $p).Wait(4000); if ($ok) { 'open' } else { 'timeout' } } catch { $_.Exception.InnerException.InnerException.SocketErrorCode } finally { $c.Dispose() } }

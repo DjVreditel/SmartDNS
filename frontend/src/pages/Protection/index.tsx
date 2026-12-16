@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
 import Notice from 'shared/components/Notice';
-import { sitesCount } from 'shared/helpers/text';
+import { t } from 'shared/helpers/language';
 import { useAction } from 'shared/hooks/useAction';
 import { backend } from 'shared/services/backend';
-import type { Browser, State } from 'shared/services/types';
+import type { Browser, Settings, State } from 'shared/services/types';
 import Route from './components/Route';
-import { MODES } from './constants/modes';
-import { describe } from './helpers/describe';
+import { ALONE_MODES, MODES } from './constants/modes';
+import { describe, linkedText } from './helpers/describe';
 
 interface ProtectionProps {
     state: State;
+    settings: Settings;
     onChanged: () => Promise<void>;
     onRelink: () => void;
 }
 
-export default function Protection({ state, onChanged, onRelink }: ProtectionProps) {
+export default function Protection({ state, settings, onChanged, onRelink }: ProtectionProps) {
     const [browsers, setBrowsers] = useState<Browser[]>([]);
     const [copied, setCopied] = useState('');
 
@@ -52,6 +53,14 @@ export default function Protection({ state, onChanged, onRelink }: ProtectionPro
                 />
             </header>
             {(error || state.problem) && <Notice kind="bad">{error || state.problem}</Notice>}
+            {state.linked && settings.default.action !== 'smart' && (
+                <Notice kind="warn" title={t('Сайты из списка идут мимо сервера', 'Listed sites bypass your server')}>
+                    {t(
+                        'В правиле «Все остальные сайты» выбран другой DNS. Верните в нём «Как решит Smart DNS».',
+                        'The "All other sites" rule uses another DNS. Set it back to "As Smart DNS decides".',
+                    )}
+                </Notice>
+            )}
             <Route tone={tone} state={state} />
             {state.on && (
                 <div className="actions">
@@ -61,7 +70,7 @@ export default function Protection({ state, onChanged, onRelink }: ProtectionPro
                         disabled={busy}
                         onClick={() => run(() => backend.SetPower(false, 15))}
                     >
-                        Пауза на 15 минут
+                        {t('Пауза на 15 минут', 'Pause for 15 minutes')}
                     </button>
                     <button
                         type="button"
@@ -69,7 +78,7 @@ export default function Protection({ state, onChanged, onRelink }: ProtectionPro
                         disabled={busy}
                         onClick={() => run(() => backend.SetPower(false, 60))}
                     >
-                        Пауза на час
+                        {t('Пауза на час', 'Pause for an hour')}
                     </button>
                 </div>
             )}
@@ -77,46 +86,45 @@ export default function Protection({ state, onChanged, onRelink }: ProtectionPro
                 <Notice
                     key={name}
                     kind="warn"
-                    title={`${name} обходит Smart DNS`}
+                    title={t(`${name} обходит Smart DNS`, `${name} bypasses Smart DNS`)}
                     action={
                         <button type="button" className="secondary" onClick={() => copy(page)}>
-                            {copied === page ? 'Скопировано' : 'Скопировать адрес'}
+                            {copied === page ? t('Скопировано', 'Copied') : t('Скопировать адрес', 'Copy address')}
                         </button>
                     }
                 >
-                    В нём включён «Безопасный DNS». Откройте <code>{page}</code>, выключите эту настройку и перезапустите
-                    браузер
+                    {t('В нём включён «Безопасный DNS». Откройте ', 'It has secure DNS turned on. Open ')}
+                    <code>{page}</code>
+                    {t(', выключите эту настройку и перезапустите браузер', ', turn this setting off and restart the browser')}
                 </Notice>
             ))}
-            <fieldset className="card modes">
-                <legend>Если сервер не отвечает</legend>
-                {MODES.map(mode => (
-                    <label key={mode.id} className="choice">
-                        <input
-                            type="radio"
-                            name="mode"
-                            checked={mode.id === state.mode}
-                            disabled={busy}
-                            onChange={() => run(() => backend.SetMode(mode.id))}
-                        />
-                        <span>
-                            <strong>{mode.title}</strong>
-                            <small>{mode.text}</small>
-                        </span>
-                    </label>
-                ))}
-            </fieldset>
+            {(state.linked || state.main) && (
+                <fieldset className="card modes">
+                    <legend>{t('Если сервер не отвечает', "If the server doesn't answer")}</legend>
+                    {(state.linked ? MODES : ALONE_MODES).map(mode => (
+                        <label key={mode.id} className="choice">
+                            <input
+                                type="radio"
+                                name="mode"
+                                checked={mode.id === state.mode}
+                                disabled={busy}
+                                onChange={() => run(() => backend.SetMode(mode.id))}
+                            />
+                            <span>
+                                <strong>{t(...mode.title)}</strong>
+                                <small>{t(...mode.text)}</small>
+                            </span>
+                        </label>
+                    ))}
+                </fieldset>
+            )}
             <section className="card server">
                 <div>
-                    <strong>{state.host}</strong>
-                    <small>
-                        {state.routeCount
-                            ? `В списке сервера ${sitesCount(state.routeCount)}`
-                            : 'Список сайтов пока не загружен. Без ответа сервера закроются все сайты'}
-                    </small>
+                    <strong>{state.host || t('Сервер Smart DNS', 'Smart DNS server')}</strong>
+                    <small>{linkedText(state)}</small>
                 </div>
                 <button type="button" className="secondary" onClick={onRelink}>
-                    Сменить ссылку
+                    {state.linked ? t('Сменить ссылку', 'Change link') : t('Подключить', 'Connect')}
                 </button>
             </section>
         </>

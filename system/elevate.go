@@ -10,7 +10,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const resultKey = `SOFTWARE\SmartDNS`
+const optionsKey = `SOFTWARE\SmartDNS`
 
 var ErrDeclined = errors.New("Windows не получила разрешение на изменения")
 
@@ -67,16 +67,32 @@ func RunElevated(args ...string) error {
 	return errors.New(lastError())
 }
 
+func OpenElevated() error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	verb, _ := windows.UTF16PtrFromString("runas")
+	file, err := windows.UTF16PtrFromString(exe)
+	if err != nil {
+		return err
+	}
+	if err := windows.ShellExecute(0, verb, file, nil, nil, windows.SW_SHOWNORMAL); err != nil {
+		return ErrDeclined
+	}
+	return nil
+}
+
 func ReportResult(err error) {
 	text := ""
 	if err != nil {
 		text = err.Error()
 	}
-	setValues(resultKey, map[string]any{"LastError": text})
+	setValues(optionsKey, map[string]any{"LastError": text})
 }
 
 func lastError() string {
-	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, resultKey, registry.QUERY_VALUE); err == nil {
+	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, optionsKey, registry.QUERY_VALUE); err == nil {
 		defer k.Close()
 		if text, _, err := k.GetStringValue("LastError"); err == nil && text != "" {
 			return text
