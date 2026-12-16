@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"golang.org/x/sys/windows/svc"
@@ -33,7 +34,7 @@ func RunService() error {
 }
 
 func (service) Execute(_ []string, requests <-chan svc.ChangeRequest, status chan<- svc.Status) (bool, uint32) {
-	status <- svc.Status{State: svc.StartPending}
+	status <- svc.Status{State: svc.StartPending, WaitHint: 60000}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	keeper, err := startKeeper(ctx)
@@ -66,6 +67,11 @@ func (service) Execute(_ []string, requests <-chan svc.ChangeRequest, status cha
 	}
 }
 
+type search struct {
+	apps  []core.App
+	files []string
+}
+
 type keeper struct {
 	ctx      context.Context
 	engine   *core.Engine
@@ -73,20 +79,19 @@ type keeper struct {
 	changed  chan struct{}
 	listener string
 	last     core.Policy
+	apps     []core.App
+	files    []string
+	searched time.Time
+	found    chan search
 }
 
 func startKeeper(ctx context.Context) (*keeper, error) {
-	k := &keeper{ctx: ctx, changed: make(chan struct{}, 1)}
+	k := &keeper{ctx: ctx, changed: make(chan struct{}, 1), found: make(chan search, 1)}
 	resolver := &Resolver{}
 	programs := &programs{}
 	journal := newFileLog(programs)
 	var err error
-	k.engine, err = core.NewEngine(DataDir(), core.Network{Direct: resolver.Ask, Owned: resolver.Owned, Via: resolver.Via}, nil, func() {
-		select {
-		case k.changed <- struct{}{}:
-		default:
-		}
-	}, journal.add)
+	k.engine, err = core.NewEngine(DataDir(), core.Network{Direct: resolver.Ask, Owned: resolver.Owned, Via: resolver.Via}, nil, k.notify, journal.add)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +126,7 @@ func (k *keeper) apply() {
 	}
 	p := k.engine.Policy()
 	capture := p.Active && k.listener != ""
-	err := k.firewall.Apply(p)
+	err := k.firewall.Apply(p, k.programFiles(p))
 	if capture {
 		err = errors.Join(err, Capture(k.listener))
 	} else {
@@ -138,6 +143,39 @@ func (k *keeper) apply() {
 		k.engine.SetProblem(fmt.Sprintf("Windows не применила настройки: %v", err))
 	case k.listener != "":
 		k.engine.SetProblem("")
+	}
+}
+
+func (k *keeper) programFiles(p core.Policy) []string {
+	apps := k.engine.Settings().Apps
+	select {
+	case done := <-k.found:
+		if slices.Equal(done.apps, k.apps) {
+			k.files = done.files
+		}
+	default:
+	}
+	age := 10 * time.Minute
+	if !p.Healthy {
+		age = time.Minute
+	}
+	switch {
+	case !slices.Equal(apps, k.apps):
+		k.apps, k.files, k.searched = apps, programFiles(apps), time.Now()
+	case len(apps) > 0 && p == k.last && time.Since(k.searched) > age:
+		k.searched = time.Now()
+		go func() {
+			k.found <- search{apps, programFiles(apps)}
+			k.notify()
+		}()
+	}
+	return k.files
+}
+
+func (k *keeper) notify() {
+	select {
+	case k.changed <- struct{}{}:
+	default:
 	}
 }
 

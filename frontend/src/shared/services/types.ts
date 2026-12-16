@@ -52,11 +52,26 @@ export interface Rule {
 
 export type LogLevel = 'off' | 'errors' | 'normal' | 'verbose' | 'debug';
 
+export interface Program {
+    name: string;
+    path: string;
+    preset: string;
+}
+
+export interface Preset {
+    id: string;
+    name: string;
+    group: string;
+    sites: string[];
+    roots: string[];
+}
+
 export interface Settings {
     servers: Server[];
     pools: Pool[];
     rules: Rule[];
     default: Rule;
+    apps: Program[];
     skipDown: boolean;
     fileLog: LogLevel;
 }
@@ -197,6 +212,10 @@ export interface Backend {
     Settings(): Promise<Settings>;
     SaveSettings(next: Settings): Promise<void>;
     Adapters(): Promise<Adapter[]>;
+    Programs(): Promise<Program[]>;
+    Presets(): Promise<Preset[]>;
+    ProgramIcon(path: string): Promise<string>;
+    PickProgram(): Promise<Program>;
     PickList(rule: string): Promise<PickedList>;
     FromStamp(text: string): Promise<Server>;
     Stamp(server: Server): Promise<string>;

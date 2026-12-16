@@ -35,6 +35,22 @@ The interface is in English and Russian, with light and dark themes. At first it
 
 The whole-internet block stays in place after a reboot and if the service itself crashes. If the server hangs, this block takes effect in 8-16 seconds.
 
+### Block only some programs and sites
+
+<img src="docs/apps.webp" width="640" alt="Programs and sites that lose internet access while the server is not answering">
+
+On the Protection page you can choose programs and sites that go offline while the server is not answering, even if everything else opens directly. The list has more than 50 ready-made items, such as Claude, ChatGPT, Discord, Steam and Spotify. The ones installed on your computer come first.
+
+<img src="docs/presets.webp" width="640" alt="The list of programs with their icons">
+
+- One item covers the whole program, including its helper files, and its sites in every browser. For Steam and other game stores, the games themselves are not blocked.
+- If the program is not installed, only its sites are blocked. Install it later, and it is blocked too within 10 minutes.
+- If your program is not on the list, start it or choose its file. Only that `.exe` is blocked, without sites and helper files.
+
+The block takes effect in about 15 seconds and survives a reboot and a service crash. It is lifted when the server answers, when you pause the program or turn it off. The home network stays available to the programs, and their open connections are cut.
+
+Sites are blocked through DNS, so a page that is already open in the browser can stay connected for a while. The same goes for apps built on WebView2, such as the new WhatsApp and Teams, because they go online through the shared `msedgewebview2.exe`.
+
 > [!IMPORTANT]
 > The program hides your IP only from the sites on the server's list. All other sites always see it. To hide your IP completely, you need a VPN.
 
@@ -83,7 +99,7 @@ Supported servers: plain DNS, DoH, DoH3, DoT, DoQ, DNSCrypt, anonymized DNSCrypt
 
 ## Moving to another computer
 
-In the settings, save everything to a file: the server link, DNS servers, rules, lists and appearance. On the new computer choose "Load your settings" on the first screen.
+In the settings, save everything to a file: the server link, DNS servers, rules, lists, chosen programs and appearance. On the new computer choose "Load your settings" on the first screen.
 
 Keep the file like a password. Anyone who has it can use your server.
 
@@ -134,11 +150,14 @@ The full test runs in a virtual machine and does not touch your computer's setti
 bash e2e/prepare.sh <folder>
 bash e2e/modes.sh <folder>
 bash e2e/features.sh <folder>
+bash e2e/apps.sh <folder>
 bash e2e/life.sh <folder>
 ```
 
 GitHub Actions builds the release. Raise the version in `wails.json` and `main.go`, then push a tag with the same number:
 
 ```bash
-git tag v1.2.0 && git push origin v1.2.0
+git tag v1.3.0 && git push origin v1.3.0
 ```
+
+The icons and the site lists come from open projects: [third-party.md](third-party.md).

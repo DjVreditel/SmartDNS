@@ -82,6 +82,7 @@ type Engine struct {
 	problem      string
 	revision     int64
 	matchers     []matcher
+	kept         matcher
 	opened       map[string]Upstream
 }
 
@@ -156,6 +157,7 @@ func (e *Engine) compile() {
 		up.Close()
 	}
 	clear(e.opened)
+	e.kept = newMatcher(e.cfg.Settings.presetSites(), "")
 	e.revision++
 }
 
@@ -312,6 +314,8 @@ func (e *Engine) active() bool {
 	return e.cfg.On && e.resumeAt.IsZero() && (e.up != nil || e.cfg.Standalone)
 }
 
+func (e *Engine) keeps(name string) bool { return e.active() && e.kept.match(name) != "" }
+
 type Policy struct {
 	Active   bool
 	Mode     Mode
@@ -427,7 +431,7 @@ func (e *Engine) Run(ctx context.Context) {
 			e.passUntil, resumed = time.Time{}, true
 		}
 		health, lastOK, idle := e.health, e.lastOK, 20*time.Second
-		if e.cfg.Mode == Lock {
+		if e.cfg.Mode == Lock || len(e.cfg.Settings.Apps) > 0 {
 			idle = 4 * time.Second
 		}
 		e.mu.Unlock()
@@ -461,6 +465,7 @@ func (e *Engine) probe(ctx context.Context) {
 		return
 	}
 	if e.State().Health == Up {
+		e.nudge()
 		return
 	}
 	if _, err := e.net.Direct(ctx, q); err != nil {
@@ -548,12 +553,17 @@ func (e *Engine) route(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 	e.mu.RLock()
 	rule, match := e.pick(name)
 	ownHost := e.up != nil && name == e.link.Host
+	closed := !ownHost && e.health != Up && e.keeps(name)
 	e.mu.RUnlock()
 	event.Match = match
 	if match != "" {
 		event.Rule = rule.Name
 	}
 
+	if closed {
+		event.Via = ViaClosed
+		return fail(q, dns.RcodeServerFailure)
+	}
 	if match == "" || ownHost {
 		switch {
 		case ownHost && rule.Action != Block:
@@ -739,7 +749,7 @@ func (e *Engine) custom(ctx context.Context, q *dns.Msg, event *Event, rule Rule
 	}
 	event.Problem = err.Error()
 	e.mu.RLock()
-	open := main && e.mode() == Normal && !errors.Is(err, ErrUnsigned)
+	open := main && e.mode() == Normal && !errors.Is(err, ErrUnsigned) && !e.keeps(event.Name)
 	e.mu.RUnlock()
 	if !open {
 		event.Via = ViaClosed
@@ -761,6 +771,7 @@ func (e *Engine) smart(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 	listed := e.routes.Match(event.Name)
 	guarded := listed != "" || (e.routes == nil && !e.passing())
 	mode, health, server := e.mode(), e.health, e.address()
+	kept := e.keeps(event.Name)
 	e.mu.RUnlock()
 	event.Server = e.link.Host
 	if health == Up || health == Connecting {
@@ -778,7 +789,7 @@ func (e *Engine) smart(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 		event.Problem = err.Error()
 	}
 	event.Match = listed
-	if mode == Lock || (mode == Protect && guarded) {
+	if mode == Lock || (mode == Protect && guarded) || kept {
 		event.Via = ViaClosed
 		return fail(q, dns.RcodeServerFailure)
 	}

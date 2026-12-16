@@ -119,6 +119,7 @@ func routes(e *core.Engine, resolver *Resolver) http.Handler {
 	handle(mux, "/journal", smallBody, reading, func(*http.Request, Command) (any, error) { return e.Journal(), nil })
 	handle(mux, "/clear", smallBody, reading, func(*http.Request, Command) (any, error) { e.ClearJournal(); return nil, nil })
 	handle(mux, "/explain", smallBody, reading, func(_ *http.Request, c Command) (any, error) { return e.Explain(c.Name) })
+	handle(mux, "/presets", smallBody, reading, func(*http.Request, Command) (any, error) { return FindPresets(), nil })
 	handle(mux, "/settings", smallBody, reading, func(*http.Request, Command) (any, error) { return e.Settings(), nil })
 	handle(mux, "/adapters", smallBody, reading, func(*http.Request, Command) (any, error) { return resolver.Adapters(), nil })
 	handle(mux, "/same", smallBody, reading, func(_ *http.Request, c Command) (any, error) {

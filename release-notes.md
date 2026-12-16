@@ -2,15 +2,11 @@ A Windows program that connects your computer to your own Smart DNS server or to
 
 New in this version:
 
-- the Sites page shows the server's whole list and checks it every minute
-- sites can be added to the list and removed from it in the program, if the server owner allows it in the Telegram panel
-- a button that tries to open a site and shows whether it went through the server
-- updates from the window: one button downloads, checks and installs the new version
-- a switch that turns off secure DNS in Chrome, Edge, Yandex Browser, Brave, Vivaldi and Firefox, so they don't bypass the program
-- help with networks that have a sign-in page, such as hotels and cafes
-- the program notices a network change at once
+- you can choose programs and sites that go offline while the server is not answering: more than 50 ready-made items with icons, such as Claude, ChatGPT, Discord and Steam, or any `.exe` file. One item covers the whole program and its sites
+- the block survives a reboot and a service crash, and the programs keep the home network
+- with such items chosen, or with the whole-internet block on, the program notices a silent server sooner
 
-Version 1.1.0 has no update button, so install this one by hand: download `SmartDNS.exe` and run it. Your settings stay.
+From version 1.2.0, click "Update" in the window. From older versions, download `SmartDNS.exe` and run it. Your settings stay.
 
 On a new computer, run it and paste the link to your server, or choose another DNS. You need 64-bit Windows 10 or 11.
 
@@ -24,15 +20,11 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 
 Что нового:
 
-- страница «Сайты» показывает весь список сервера и сверяет его каждую минуту
-- сайты можно добавлять в список и убирать из него прямо в программе, если владелец сервера разрешил это в панели Telegram
-- кнопка, которая пробует открыть сайт и показывает, прошёл ли он через сервер
-- обновление из окна: кнопка скачивает новую версию, проверяет её и ставит
-- переключатель, который выключает безопасный DNS в Chrome, Edge, Яндекс Браузере, Brave, Vivaldi и Firefox, чтобы они не обходили программу
-- помощь в сетях со страницей входа, например в гостинице или кафе
-- программа сразу замечает смену сети
+- можно выбрать программы и сайты, которые останутся без интернета, пока сервер не отвечает: больше 50 готовых пунктов с иконками, например Claude, ChatGPT, Discord и Steam, или любой файл `.exe`. Один пункт закрывает и программу целиком, и её сайты
+- запрет действует и после перезагрузки, и при сбое службы, а домашняя сеть программам доступна
+- если такие пункты выбраны или включён запрет на весь интернет, программа быстрее замечает, что сервер замолчал
 
-В версии 1.1.0 кнопки обновления нет, поэтому эту поставьте вручную: скачайте `SmartDNS.exe` и запустите. Настройки сохранятся.
+С версии 1.2.0 нажмите «Обновить» в окне. С более старых скачайте `SmartDNS.exe` и запустите. Настройки сохранятся.
 
 На новом компьютере запустите файл и вставьте ссылку на сервер или выберите другой DNS. Нужна 64-битная Windows 10 или 11.
 

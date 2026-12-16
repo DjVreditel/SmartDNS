@@ -1219,6 +1219,96 @@ select:disabled {
     border: 0;
 }
 
+.dialog-body > input {
+    flex: none;
+}
+
+.programs {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 400px;
+}
+
+.programs section > header {
+    padding: 0 0 8px;
+}
+
+.programs h3 {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+}
+
+.programs section > p {
+    padding-bottom: 8px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.programs section > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.program {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.program:hover {
+    background: var(--raised);
+}
+
+.program:has(:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.program > span:not(.program-icon) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.program strong,
+.program small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.program-icon,
+.list .row > .program-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    font-weight: 500;
+}
+
+.program-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.program-icon img {
+    width: 24px;
+    height: 24px;
+}
+
 .choices:has(.choice) {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1312,7 +1402,7 @@ dialog footer .actions {
     justify-content: flex-end;
 }
 
-dialog footer .danger {
+dialog footer :is(.danger, .aside) {
     margin-right: auto;
 }
 

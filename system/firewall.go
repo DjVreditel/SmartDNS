@@ -3,8 +3,11 @@ package system
 import (
 	"crypto/sha256"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/netip"
 	"os"
+	"slices"
 
 	"github.com/tailscale/wf"
 	"golang.org/x/sys/windows"
@@ -21,6 +24,11 @@ var (
 	ruleNames = []string{"loopback", "service", "dns", "server", "dhcp", "home", "everything"}
 )
 
+const (
+	filesPerRule  = 100
+	alreadyExists = windows.Errno(windows.FWP_E_ALREADY_EXISTS)
+)
+
 func guid(name string) windows.GUID {
 	sum := sha256.Sum256([]byte("smartdns-client " + name))
 	g := windows.GUID{Data1: uint32(sum[0])<<24 | uint32(sum[1])<<16 | uint32(sum[2])<<8 | uint32(sum[3]), Data2: uint16(sum[4])<<8 | uint16(sum[5]), Data3: uint16(sum[6])<<8 | uint16(sum[7])}
@@ -32,13 +40,16 @@ type family struct {
 	name  string
 	layer wf.LayerID
 	v6    bool
+	in    bool
 }
 
-var families = []family{{"4", wf.LayerALEAuthConnectV4, false}, {"6", wf.LayerALEAuthConnectV6, true}}
+var families = []family{{"4", wf.LayerALEAuthConnectV4, false, false}, {"6", wf.LayerALEAuthConnectV6, true, false},
+	{"in4", wf.LayerALEAuthRecvAcceptV4, false, true}, {"in6", wf.LayerALEAuthRecvAcceptV6, true, true}}
 
 type Firewall struct {
 	open    *wf.Session
 	applied *core.Policy
+	files   []string
 }
 
 func is(field wf.FieldID, value any) *wf.Match {
@@ -60,27 +71,30 @@ func addresses(v6 bool, list ...string) []*wf.Match {
 	return out
 }
 
-func (f *Firewall) Apply(p core.Policy) error {
-	if f.applied != nil && *f.applied == p {
+func (f *Firewall) Apply(p core.Policy, files []string) error {
+	if f.applied != nil && *f.applied == p && slices.Equal(f.files, files) {
 		return nil
 	}
-	if err := f.rebuild(p); err != nil {
+	open := p.Active && p.Healthy && (p.Mode == core.Lock || len(files) > 0)
+	if !open {
+		f.setOpen(false)
+	}
+	if err := f.rebuild(p, files); err != nil {
 		f.applied = nil
 		return err
 	}
-	if err := f.setOpen(p.Active && p.Mode == core.Lock && p.Healthy); err != nil {
+	if err := f.setOpen(open); err != nil {
 		f.applied = nil
 		return err
 	}
-	f.applied = &p
+	f.applied, f.files = &p, files
 	return nil
 }
 
-func (f *Firewall) rebuild(p core.Policy) error {
-	if f.applied != nil && f.applied.Active == p.Active && f.applied.Mode == p.Mode && f.applied.ServerIP == p.ServerIP {
+func (f *Firewall) rebuild(p core.Policy, files []string) error {
+	if f.applied != nil && f.applied.Active == p.Active && f.applied.Mode == p.Mode && f.applied.ServerIP == p.ServerIP && slices.Equal(f.files, files) {
 		return nil
 	}
-	f.setOpen(false)
 	session, err := wf.New(&wf.Options{Name: Title})
 	if err != nil {
 		return err
@@ -92,8 +106,8 @@ func (f *Firewall) rebuild(p core.Policy) error {
 	}
 	defer tx.Abort()
 	clean(session)
-	if p.Active && p.Mode != core.Normal {
-		if err := install(session, p); err != nil {
+	if p.Active && (p.Mode != core.Normal || len(files) > 0) {
+		if err := install(session, p, files); err != nil {
 			return err
 		}
 	}
@@ -106,11 +120,17 @@ func clean(session *wf.Session) {
 			session.DeleteRule(wf.RuleID(guid(name + f.name)))
 		}
 	}
+	for _, f := range families {
+		for i := 0; session.DeleteRule(wf.RuleID(guid(appsRule(i)+f.name))) == nil; i++ {
+		}
+	}
 	session.DeleteSublayer(sublayerID)
 	session.DeleteProvider(providerID)
 }
 
-func install(session *wf.Session, p core.Policy) error {
+func appsRule(i int) string { return fmt.Sprintf("apps%d", i) }
+
+func install(session *wf.Session, p core.Policy, files []string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -119,19 +139,43 @@ func install(session *wf.Session, p core.Policy) error {
 	if err != nil {
 		return err
 	}
-	if err := session.AddProvider(&wf.Provider{ID: providerID, Name: Title, Persistent: true}); err != nil {
+	var apps []*wf.Match
+	for _, file := range files {
+		id, err := wf.AppID(file)
+		if err != nil {
+			slog.Warn("program file", "path", file, "err", err)
+			continue
+		}
+		apps = append(apps, is(wf.FieldALEAppID, id))
+	}
+	if err := session.AddProvider(&wf.Provider{ID: providerID, Name: Title, Persistent: true}); err != nil && !errors.Is(err, alreadyExists) {
 		return err
 	}
-	if err := session.AddSublayer(&wf.Sublayer{ID: sublayerID, Name: Title, Provider: providerID, Persistent: true, Weight: 0xFFFF}); err != nil {
+	if err := session.AddSublayer(&wf.Sublayer{ID: sublayerID, Name: Title, Provider: providerID, Persistent: true, Weight: 0xFFFF}); err != nil && !errors.Is(err, alreadyExists) {
 		return err
 	}
 	for _, f := range families {
+		if f.in && len(apps) == 0 {
+			continue
+		}
 		add := func(name string, weight uint64, action wf.Action, conditions ...*wf.Match) {
 			err = errors.Join(err, session.AddRule(&wf.Rule{ID: wf.RuleID(guid(name + f.name)), Name: Title + ": " + name,
 				Layer: f.layer, Sublayer: sublayerID, Provider: providerID, Persistent: true, Weight: weight, Action: action, Conditions: conditions}))
 		}
 		add("loopback", 1500, wf.ActionPermit, loopback()...)
+		for i, part := range slices.Collect(slices.Chunk(apps, filesPerRule)) {
+			add(appsRule(i), 1050, wf.ActionBlock, part...)
+		}
+		if len(apps) > 0 || p.Mode == core.Lock {
+			add("home", 1100, wf.ActionPermit, addresses(f.v6, home...)...)
+		}
+		if f.in {
+			continue
+		}
 		add("service", 1400, wf.ActionPermit, is(wf.FieldALEAppID, app))
+		if p.Mode == core.Normal {
+			continue
+		}
 		add("dns", 1300, wf.ActionBlock, is(wf.FieldIPRemotePort, uint16(53)), is(wf.FieldIPRemotePort, uint16(853)))
 		if p.Mode != core.Lock {
 			continue
@@ -140,7 +184,6 @@ func install(session *wf.Session, p core.Policy) error {
 			add("server", 1100, wf.ActionPermit, server...)
 		}
 		add("dhcp", 1100, wf.ActionPermit, is(wf.FieldIPProtocol, wf.IPProtoUDP), is(wf.FieldIPRemotePort, uint16(67)), is(wf.FieldIPRemotePort, uint16(547)))
-		add("home", 1100, wf.ActionPermit, addresses(f.v6, home...)...)
 		add("everything", 1000, wf.ActionBlock)
 	}
 	return err
@@ -149,6 +192,9 @@ func install(session *wf.Session, p core.Policy) error {
 func (f *Firewall) setOpen(open bool) error {
 	if !open {
 		if f.open != nil {
+			for _, fam := range families {
+				f.open.DeleteRule(wf.RuleID(guid("open" + fam.name)))
+			}
 			f.open.Close()
 			f.open = nil
 		}
@@ -175,5 +221,5 @@ func (f *Firewall) setOpen(open bool) error {
 
 func (f *Firewall) Clear() error {
 	f.applied = nil
-	return f.rebuild(core.Policy{})
+	return f.Apply(core.Policy{}, nil)
 }

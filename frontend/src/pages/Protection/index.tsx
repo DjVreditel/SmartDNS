@@ -5,6 +5,7 @@ import { useAction } from 'shared/hooks/useAction';
 import { backend } from 'shared/services/backend';
 import type { Update } from 'shared/hooks/useUpdate';
 import type { Settings, State } from 'shared/services/types';
+import Programs from './components/Programs';
 import Route from './components/Route';
 import { ALONE_MODES, MODES } from './constants/modes';
 import { describe, linkedText } from './helpers/describe';
@@ -13,11 +14,12 @@ interface ProtectionProps {
     state: State;
     settings: Settings;
     update: Update;
+    onSave: (settings: Settings) => Promise<void>;
     onChanged: () => Promise<void>;
     onRelink: () => void;
 }
 
-export default function Protection({ state, settings, update, onChanged, onRelink }: ProtectionProps) {
+export default function Protection({ state, settings, update, onSave, onChanged, onRelink }: ProtectionProps) {
     const [browsers, setBrowsers] = useState<string[]>([]);
 
     const { run, busy, error } = useAction(onChanged);
@@ -145,6 +147,13 @@ export default function Protection({ state, settings, update, onChanged, onRelin
                         </label>
                     ))}
                 </fieldset>
+            )}
+            {(state.linked || state.main) && (
+                <Programs
+                    programs={settings.apps}
+                    closed={state.on && state.health !== 'up'}
+                    onSave={apps => onSave({ ...settings, apps })}
+                />
             )}
             <section className="card server">
                 <div>

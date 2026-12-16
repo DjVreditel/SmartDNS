@@ -2,7 +2,7 @@ param($path, $mode = '', $name = '', $action = '', [int]$pause = 0, [switch]$on,
 function Api($path, $body) {
   $p = New-Object IO.Pipes.NamedPipeClientStream('.', 'SmartDNSClient', 'InOut'); $p.Connect(3000)
   $b = [Text.Encoding]::UTF8.GetBytes($body)
-  $h = [Text.Encoding]::ASCII.GetBytes("POST $path HTTP/1.1`r`nHost: x`r`nConnection: close`r`nContent-Length: $($b.Length)`r`n`r`n")
+  $h = [Text.Encoding]::ASCII.GetBytes("POST $path HTTP/1.0`r`nHost: x`r`nConnection: close`r`nContent-Length: $($b.Length)`r`n`r`n")
   $p.Write($h, 0, $h.Length); $p.Write($b, 0, $b.Length); $p.Flush()
   $r = (New-Object IO.StreamReader($p)).ReadToEnd(); $p.Dispose(); ($r -split "`r`n`r`n", 2)[1]
 }

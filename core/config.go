@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -56,11 +57,22 @@ const (
 	LogDebug   LogLevel = "debug"
 )
 
+type App struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Preset string `json:"preset"`
+}
+
+const appLimit = 200
+
+var programPath = regexp.MustCompile(`(?i)^[a-z]:\\[^"<>|?*\x00-\x1f]+\.exe$`)
+
 type Settings struct {
 	Servers  []Server `json:"servers"`
 	Pools    []Pool   `json:"pools"`
 	Rules    []Rule   `json:"rules"`
 	Default  Rule     `json:"default"`
+	Apps     []App    `json:"apps"`
 	SkipDown bool     `json:"skipDown"`
 	FileLog  LogLevel `json:"fileLog"`
 }
@@ -83,7 +95,7 @@ func (s *Settings) fill() {
 	if s.FileLog == "" {
 		s.FileLog = LogOff
 	}
-	s.Servers, s.Pools, s.Rules = orEmpty(s.Servers), orEmpty(s.Pools), orEmpty(s.Rules)
+	s.Servers, s.Pools, s.Rules, s.Apps = orEmpty(s.Servers), orEmpty(s.Pools), orEmpty(s.Rules), orEmpty(s.Apps)
 	for i := range s.Servers {
 		s.Servers[i].Hashes = orEmpty(s.Servers[i].Hashes)
 	}
@@ -169,6 +181,20 @@ func (s Settings) Check() error {
 	for _, r := range append(slices.Clone(s.Rules), s.Default) {
 		if err := s.checkRule(r); err != nil {
 			return err
+		}
+	}
+	if len(s.Apps) > appLimit {
+		return errors.New("Слишком много программ в списке")
+	}
+	for _, app := range s.Apps {
+		if app.Preset != "" {
+			if _, ok := FindPreset(app.Preset); !ok {
+				return errors.New("Эта версия Smart DNS не знает такого набора программ")
+			}
+			continue
+		}
+		if len(app.Path) > 1024 || !programPath.MatchString(app.Path) {
+			return errors.New("Выберите файл программы .exe на диске этого компьютера")
 		}
 	}
 	switch s.FileLog {

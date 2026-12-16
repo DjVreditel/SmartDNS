@@ -95,6 +95,7 @@ export default function App({ initial }: { initial: Preferences }) {
                             state={state}
                             settings={settings}
                             update={update}
+                            onSave={save}
                             onChanged={refresh}
                             onRelink={() => setRelink(true)}
                         />

@@ -45,6 +45,7 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
                 servers: [],
                 pools: [],
                 rules: [],
+                apps: [],
                 default: { ...last, id: 'default', action: 'smart' },
                 skipDown: false,
                 fileLog: 'off',
@@ -59,12 +60,12 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
             <p>
                 {linked
                     ? t(
-                          'В файле будет всё: ссылка на сервер, серверы DNS, правила и списки. Храните его как пароль: по ссылке из файла можно пользоваться вашим сервером.',
-                          'The file holds everything: the server link, DNS servers, rules and lists. Keep it like a password: the link inside gives access to your server.',
+                          'В файле будет всё: ссылка на сервер, серверы DNS, правила, списки и программы. Храните его как пароль: по ссылке из файла можно пользоваться вашим сервером.',
+                          'The file holds everything: the server link, DNS servers, rules, lists and programs. Keep it like a password: the link inside gives access to your server.',
                       )
                     : t(
-                          'В файле будет всё: серверы DNS, правила и списки. Его можно открыть на новом компьютере.',
-                          'The file holds everything: DNS servers, rules and lists. You can open it on a new computer.',
+                          'В файле будет всё: серверы DNS, правила, списки и программы. Его можно открыть на новом компьютере.',
+                          'The file holds everything: DNS servers, rules, lists and programs. You can open it on a new computer.',
                       )}
             </p>
             {error && !picked && !resetting && <Notice kind="bad">{error}</Notice>}
@@ -120,8 +121,8 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
                 >
                     <p>
                         {t(
-                            'Серверы DNS, пулы, правила и списки удалятся. Связь с сервером Smart DNS останется.',
-                            'DNS servers, pools, rules and lists are deleted. The Smart DNS connection stays.',
+                            'Серверы DNS, пулы, правила, списки и выбранные программы удалятся. Связь с сервером Smart DNS останется.',
+                            'DNS servers, pools, rules, lists and chosen programs are deleted. The Smart DNS connection stays.',
                         )}
                     </p>
                 </Dialog>

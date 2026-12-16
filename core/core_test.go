@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -219,6 +220,28 @@ func TestSettingsSurviveARestart(t *testing.T) {
 	rule, _ := again.pick("a.shop.example")
 	if s := again.State(); s.Mode != Lock || rule.Action != Direct || s.RouteCount != 2 {
 		t.Fatalf("%+v", s)
+	}
+}
+
+func TestProgramsAreCheckedAndKept(t *testing.T) {
+	w := newWorld(t, Protect)
+	next := w.engine.Settings()
+	for path, good := range map[string]bool{`C:\Program Files\Chat\chat.exe`: true, `d:\Игры\Game [x64]\GAME.EXE`: true, `chat.exe`: false, `\\nas\share\chat.exe`: false, `C:\Chat\readme.txt`: false, `C:\*\chat.exe`: false, ``: false} {
+		next.Apps = []App{{Name: "Chat", Path: path}}
+		if err := w.engine.SetSettings(next); (err == nil) != good {
+			t.Errorf("%q: %v", path, err)
+		}
+	}
+	next.Apps = []App{{Name: "Chat", Path: `C:\chat.exe`}}
+	if err := w.engine.SetSettings(next); err != nil {
+		t.Fatal(err)
+	}
+	again, err := NewEngine(w.engine.dir, w.engine.net, nil, func() {}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := again.Settings().Apps; !slices.Equal(got, next.Apps) {
+		t.Fatal(got)
 	}
 }
 

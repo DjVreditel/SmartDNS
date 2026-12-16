@@ -156,21 +156,13 @@ func (p *programs) receive(record *eventRecord) uintptr {
 }
 
 func (p *programs) program(id uint32) string {
-	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, id)
-	if err != nil {
-		p.mu.Lock()
-		defer p.mu.Unlock()
-		return p.names[id]
-	}
-	defer windows.CloseHandle(process)
-	path := make([]uint16, windows.MAX_LONG_PATH)
-	size := uint32(len(path))
-	if windows.QueryFullProcessImageName(process, 0, &path[0], &size) != nil {
-		return ""
-	}
-	name := filepath.Base(windows.UTF16ToString(path[:size]))
+	path := processPath(id)
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if path == "" {
+		return p.names[id]
+	}
+	name := filepath.Base(path)
 	if len(p.names) > 1000 {
 		clear(p.names)
 	}

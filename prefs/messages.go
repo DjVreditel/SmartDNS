@@ -54,6 +54,9 @@ var english = strings.NewReplacer(
 	"Новая версия не скачалась. Проверьте интернет", "The new version did not download. Check your internet",
 	"Скачанный файл повреждён. Попробуйте ещё раз", "The downloaded file is damaged. Try again",
 	"Сервер не ответил", "The server did not answer",
+	"Эта версия Smart DNS не знает такого набора программ", "This version of Smart DNS does not know this set of programs",
+	"Слишком много программ в списке", "Too many programs in the list",
+	"Выберите файл программы .exe на диске этого компьютера", "Choose a program file (.exe) on this computer's disk",
 	"Это не файл настроек Smart DNS", "This is not a Smart DNS settings file",
 )
 

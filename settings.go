@@ -46,6 +46,31 @@ func (a *App) Adapters() ([]system.Adapter, error) {
 	return found, translated(system.Call("/adapters", system.Command{}, &found))
 }
 
+func (a *App) Programs() ([]core.App, error) {
+	found, err := system.RunningPrograms()
+	return found, translated(err)
+}
+
+func (a *App) Presets() ([]system.FoundPreset, error) {
+	found := []system.FoundPreset{}
+	err := system.Call("/presets", system.Command{}, &found)
+	for i := range found {
+		found[i].Name = prefs.Message(found[i].Name)
+	}
+	return found, translated(err)
+}
+
+func (a *App) ProgramIcon(path string) (string, error) { return system.ProgramIcon(path) }
+
+func (a *App) PickProgram() (core.App, error) {
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: prefs.T("Программа", "Program"),
+		DefaultDirectory: os.Getenv("ProgramFiles"), Filters: []runtime.FileFilter{{DisplayName: prefs.T("Программы", "Programs"), Pattern: "*.exe"}}})
+	if err != nil || path == "" {
+		return core.App{}, err
+	}
+	return core.App{Name: system.ProgramName(path), Path: path}, nil
+}
+
 type PickedList struct {
 	File  string `json:"file"`
 	Count int    `json:"count"`
