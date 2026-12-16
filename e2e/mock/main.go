@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"io"
@@ -15,8 +16,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/miekg/dns"
@@ -24,7 +27,74 @@ import (
 
 const token = "e2e-token-e2e-token-e2e"
 
-var listed = []string{"example.org", "icanhazip.com"}
+var (
+	listed  = []string{"example.org", "icanhazip.com"}
+	never   = []string{}
+	changed = time.Now().Truncate(time.Second)
+	lock    sync.Mutex
+)
+
+func present(flag string) bool {
+	_, err := os.Stat("/out/" + flag)
+	return err == nil
+}
+
+func onList(name string) bool {
+	lock.Lock()
+	defer lock.Unlock()
+	return slices.ContainsFunc(listed, func(s string) bool { return name == s || strings.HasSuffix(name, "."+s) })
+}
+
+func give(q *dns.Msg, ip string) *dns.Msg {
+	a := new(dns.Msg).SetReply(q)
+	if q.Question[0].Qtype == dns.TypeA {
+		a.Answer = []dns.RR{&dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 5}, A: net.ParseIP(ip)}}
+	}
+	return a
+}
+
+func sites(w http.ResponseWriter, r *http.Request) {
+	if present("old-server") {
+		http.NotFound(w, r)
+		return
+	}
+	lock.Lock()
+	defer lock.Unlock()
+	editor := present("editor")
+	if r.Method == http.MethodPost {
+		var body struct {
+			Action  string
+			Domains []string
+		}
+		if !editor || json.NewDecoder(r.Body).Decode(&body) != nil {
+			http.Error(w, "{}", http.StatusForbidden)
+			return
+		}
+		for _, name := range body.Domains {
+			same := func(s string) bool { return s == name }
+			listed, never = slices.DeleteFunc(listed, same), slices.DeleteFunc(never, same)
+			switch body.Action {
+			case "add":
+				listed = append(listed, name)
+			case "del":
+				never = append(never, name)
+			}
+		}
+		changed = time.Now().Truncate(time.Second)
+	}
+	type rule struct {
+		Domain string `json:"domain"`
+		Kind   string `json:"kind"`
+	}
+	rules := []rule{}
+	if editor {
+		for _, name := range never {
+			rules = append(rules, rule{name, "never"})
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"canEdit": editor, "rules": rules})
+}
 
 func certificate(ip, name string) tls.Certificate {
 	if saved, err := tls.LoadX509KeyPair("/out/ca.crt", "/out/ca.key"); err == nil && saved.Leaf.VerifyHostname(name) == nil {
@@ -56,13 +126,30 @@ func main() {
 	name := strings.ReplaceAll(ip, ".", "-") + ".nip.io"
 	config := &tls.Config{Certificates: []tls.Certificate{certificate(ip, name)}}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/routes/"+token, func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/routes/"+token, func(w http.ResponseWriter, r *http.Request) {
+		lock.Lock()
+		defer lock.Unlock()
+		if present("grow") && !slices.Contains(listed, "example.edu") {
+			listed, changed = append(listed, "example.edu"), time.Now().Truncate(time.Second)
+		}
 		w.Header().Set("Content-Type", "text/plain")
-		io.WriteString(w, strings.Join(listed, "\n"))
+		http.ServeContent(w, r, "", changed, strings.NewReader(strings.Join(listed, "\n")))
+	})
+	mux.HandleFunc("/sites/"+token, sites)
+	mux.HandleFunc("/releases/latest", func(w http.ResponseWriter, r *http.Request) {
+		version, _ := os.ReadFile("/out/release/version")
+		http.Redirect(w, r, "/releases/tag/v"+strings.TrimSpace(string(version)), http.StatusFound)
+	})
+	mux.HandleFunc("/releases/download/", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "/out/release/"+path.Base(r.URL.Path))
 	})
 	mux.HandleFunc("/dns-query/"+token, func(w http.ResponseWriter, r *http.Request) {
-		if _, err := os.Stat("/out/revoked"); err == nil {
+		if present("revoked") {
 			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		if present("portal") {
+			http.Error(w, "", http.StatusBadGateway)
 			return
 		}
 		body, _ := io.ReadAll(r.Body)
@@ -73,10 +160,8 @@ func main() {
 		}
 		asked := strings.TrimSuffix(strings.ToLower(q.Question[0].Name), ".")
 		a := new(dns.Msg).SetReply(q)
-		if slices.ContainsFunc(listed, func(s string) bool { return asked == s || strings.HasSuffix(asked, "."+s) }) {
-			if q.Question[0].Qtype == dns.TypeA {
-				a.Answer = []dns.RR{&dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 60}, A: net.ParseIP(ip)}}
-			}
+		if onList(asked) {
+			a = give(q, ip)
 		} else if real, _, err := new(dns.Client).Exchange(q, "1.1.1.1:53"); err == nil {
 			a = real
 		}
@@ -86,6 +171,21 @@ func main() {
 	})
 	proxy := &http.Server{Addr: ":443", TLSConfig: config, Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "via smart dns") })}
 	go proxy.ListenAndServeTLS("", "")
+	plain := dns.HandlerFunc(func(w dns.ResponseWriter, q *dns.Msg) {
+		if present("portal") {
+			w.WriteMsg(give(q, ip))
+		} else if real, _, err := new(dns.Client).Exchange(q, "1.1.1.1:53"); err == nil {
+			w.WriteMsg(real)
+		}
+	})
+	go (&dns.Server{Addr: ":53", Net: "udp", Handler: plain}).ListenAndServe()
+	go http.ListenAndServe(":80", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != "login.hotel.example" {
+			http.Redirect(w, r, "http://login.hotel.example/", http.StatusFound)
+			return
+		}
+		fmt.Fprint(w, "<h1>Hotel Wi-Fi</h1>")
+	}))
 	fmt.Printf("https://%s:8443/dns-query/%s\n", name, token)
 	log.Fatal((&http.Server{Addr: ":8443", TLSConfig: config, Handler: mux}).ListenAndServeTLS("", ""))
 }

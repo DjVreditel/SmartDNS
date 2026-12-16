@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -104,7 +105,7 @@ func askAnyone(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
 
 const Standalone = "--standalone"
 
-func Install(text, version string) error {
+func Install(text, version, keep string) error {
 	var serverIP string
 	if text != "" && text != Standalone {
 		link, err := core.ParseLink(text)
@@ -123,7 +124,7 @@ func Install(text, version string) error {
 	if err := prepareData(text, serverIP); err != nil {
 		return err
 	}
-	if err := copyExe(); err != nil {
+	if err := copyExe(strings.Split(keep, ",")); err != nil {
 		return err
 	}
 	if err := register(version); err != nil {
@@ -152,7 +153,7 @@ func prepareData(link, serverIP string) error {
 	return config.Save(dir)
 }
 
-func copyExe() error {
+func copyExe(keep []string) error {
 	from, err := os.Executable()
 	if err != nil {
 		return err
@@ -168,7 +169,7 @@ func copyExe() error {
 	if err := os.MkdirAll(InstallDir(), 0o755); err != nil {
 		return err
 	}
-	closeWindows()
+	closeWindows(keep)
 	if _, err := os.Stat(to); err == nil {
 		old := to + ".old"
 		os.Remove(old)
@@ -189,7 +190,7 @@ func deleteLater(path string) {
 	}
 }
 
-func closeWindows() {
+func closeWindows(keep []string) {
 	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return
@@ -197,7 +198,8 @@ func closeWindows() {
 	defer windows.CloseHandle(snapshot)
 	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
 	for err = windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
-		if entry.ProcessID == uint32(os.Getpid()) || !strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), exeName) {
+		id := strconv.FormatUint(uint64(entry.ProcessID), 10)
+		if entry.ProcessID == uint32(os.Getpid()) || slices.Contains(keep, id) || !strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), exeName) {
 			continue
 		}
 		process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.PROCESS_TERMINATE|windows.SYNCHRONIZE, false, entry.ProcessID)
@@ -224,6 +226,8 @@ func setValues(path string, values map[string]any) error {
 		switch v := value.(type) {
 		case string:
 			err = errors.Join(err, k.SetStringValue(name, v))
+		case []string:
+			err = errors.Join(err, k.SetStringsValue(name, v))
 		case int:
 			err = errors.Join(err, k.SetDWordValue(name, uint32(v)))
 		}
@@ -315,10 +319,10 @@ func Uninstall() error {
 	if removed := withService((*mgr.Service).Delete); removed != nil && !errors.Is(removed, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
 		err = errors.Join(err, removed)
 	}
-	if err != nil {
+	if err = errors.Join(err, allowSecureDNS()); err != nil {
 		return err
 	}
-	closeWindows()
+	closeWindows(nil)
 	removeRunKey()
 	registry.DeleteKey(registry.LOCAL_MACHINE, uninstallKey)
 	registry.DeleteKey(registry.LOCAL_MACHINE, optionsKey)

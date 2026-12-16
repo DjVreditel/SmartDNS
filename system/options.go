@@ -17,6 +17,7 @@ const (
 	OptionAdminOnly = "admin-only"
 	OptionAutostart = "autostart"
 	OptionLogDir    = "log-dir"
+	OptionBrowsers  = "browsers"
 	On              = "on"
 	Off             = "off"
 )
@@ -73,6 +74,11 @@ func SetOption(name, value string) error {
 			}
 		}
 		return setValues(optionsKey, map[string]any{"LogDir": value})
+	case OptionBrowsers:
+		if value == On {
+			return forbidSecureDNS()
+		}
+		return allowSecureDNS()
 	case OptionAutostart:
 		return setAutostart(value == On)
 	}

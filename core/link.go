@@ -42,4 +42,6 @@ func (l Link) origin() string {
 
 func (l Link) String() string { return l.origin() + "/dns-query/" + l.Token }
 
+func (l Link) sites() string { return l.origin() + "/sites/" + l.Token }
+
 func (l Link) routes() string { return l.origin() + "/routes/" + l.Token }

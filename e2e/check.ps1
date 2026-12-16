@@ -19,6 +19,6 @@ $rows = [ordered]@{
   'tcp 1.1.1.1:853'     = Dial '1.1.1.1' 853
   'home dns :53'        = Dial '172.30.0.1' 53
   'ping6/home :8006'    = Dial '172.30.0.1' 8006
-  'curl listed'         = (curl.exe -s -m 6 --tls-max 1.2 https://example.org --ssl-no-revoke -o NUL -w '%{remote_ip} %{http_code}' 2>&1)
+  'page listed'         = switch -wildcard (-join (curl.exe -s -L -m 6 --ssl-no-revoke https://example.org)) { 'via smart dns*' { 'server'; break } '?*' { 'direct' } default { 'closed' } }
 }
 $rows.GetEnumerator() | ForEach-Object { '{0,-20} {1}' -f $_.Key, $_.Value }

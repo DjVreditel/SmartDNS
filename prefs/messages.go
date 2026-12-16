@@ -46,6 +46,14 @@ var english = strings.NewReplacer(
 	"Адрес списка должен начинаться с https://", "The list address must start with https://",
 	"По этому адресу нет серверов sdns://", "There are no sdns:// servers at this address",
 	"Папки ещё нет: она появится с первой записью", "There is no folder yet: it appears with the first record",
+	"Компьютер не подключён к серверу Smart DNS", "The computer is not connected to a Smart DNS server",
+	"Владелец сервера не разрешил этому компьютеру менять список", "The server owner has not allowed this computer to change the list",
+	"Этот сервер не умеет менять список из программы", "This server cannot change the list from the program",
+	"Сервер не изменил список. Попробуйте ещё раз", "The server did not change the list. Try again",
+	"Не удалось узнать о новой версии. Проверьте интернет", "Could not check for a new version. Check your internet",
+	"Новая версия не скачалась. Проверьте интернет", "The new version did not download. Check your internet",
+	"Скачанный файл повреждён. Попробуйте ещё раз", "The downloaded file is damaged. Try again",
+	"Сервер не ответил", "The server did not answer",
 	"Это не файл настроек Smart DNS", "This is not a Smart DNS settings file",
 )
 

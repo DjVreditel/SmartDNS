@@ -5,12 +5,14 @@ import Protection from 'pages/Protection';
 import Rules from 'pages/Rules';
 import Servers from 'pages/Servers';
 import Settings from 'pages/Settings';
+import Sites from 'pages/Sites';
 import Stopped from 'pages/Stopped';
 import Notice from 'shared/components/Notice';
 import { t } from 'shared/helpers/language';
 import { usePoll } from 'shared/hooks/usePoll';
 import { usePreferences } from 'shared/hooks/usePreferences';
 import { useSettings } from 'shared/hooks/useSettings';
+import { useUpdate } from 'shared/hooks/useUpdate';
 import { backend } from 'shared/services/backend';
 import type { Preferences } from 'shared/services/types';
 import PreferencesBar from './components/PreferencesBar';
@@ -26,6 +28,7 @@ export default function App({ initial }: { initial: Preferences }) {
     const { preferences, change } = usePreferences(initial);
     const { data: status, refresh } = usePoll(loadStatus, 1000);
     const { settings, save } = useSettings(status?.state.revision ?? 0);
+    const update = useUpdate();
 
     const openRule = (name: string) => {
         setSite(name);
@@ -59,7 +62,14 @@ export default function App({ initial }: { initial: Preferences }) {
     }
     return (
         <div className="app">
-            <Rail page={page} version={version} preferences={preferences} onPreferences={change} onSelect={select} />
+            <Rail
+                page={page}
+                version={version}
+                linked={state.linked}
+                preferences={preferences}
+                onPreferences={change}
+                onSelect={select}
+            />
             <main>
                 <div key={page} className="page">
                     {state.locked && (
@@ -81,8 +91,15 @@ export default function App({ initial }: { initial: Preferences }) {
                         />
                     )}
                     {settings && page === 'protection' && (
-                        <Protection state={state} settings={settings} onChanged={refresh} onRelink={() => setRelink(true)} />
+                        <Protection
+                            state={state}
+                            settings={settings}
+                            update={update}
+                            onChanged={refresh}
+                            onRelink={() => setRelink(true)}
+                        />
                     )}
+                    {state.linked && page === 'sites' && <Sites locked={state.locked} onSite={openRule} />}
                     {settings && page === 'rules' && (
                         <Rules key={site} state={state} settings={settings} initial={site} onSave={save} />
                     )}
@@ -93,6 +110,8 @@ export default function App({ initial }: { initial: Preferences }) {
                             state={state}
                             settings={settings}
                             preferences={preferences}
+                            version={version}
+                            update={update}
                             onPreferences={change}
                             onSave={save}
                             onChanged={refresh}

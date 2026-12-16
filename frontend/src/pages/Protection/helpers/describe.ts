@@ -49,7 +49,7 @@ const alone = ({ health, main, mode }: State): Look => {
 };
 
 export function describe(state: State): Look {
-    const { health, on, resumeAt, mode, linked } = state;
+    const { health, on, resumeAt, passUntil, mode, linked } = state;
     if (resumeAt) {
         return {
             tone: 'off',
@@ -66,7 +66,7 @@ export function describe(state: State): Look {
             title: t('Выключено', 'Off'),
             text: t('Всё открывается напрямую, сайты видят ваш IP', 'Everything opens directly, sites see your IP'),
         };
-    if (!linked && health !== 'offline' && health !== 'connecting') return alone(state);
+    if (!linked && health !== 'offline' && health !== 'connecting' && health !== 'portal') return alone(state);
     switch (health) {
         case 'up':
             return {
@@ -91,6 +91,20 @@ export function describe(state: State): Look {
                     'Проверьте Wi-Fi или кабель. Подключусь, когда сеть появится',
                     'Check your Wi-Fi or cable. The program will connect when the network is back',
                 ),
+            };
+        case 'portal':
+            return {
+                tone: 'wait',
+                title: t('Сеть просит войти', 'This network asks you to sign in'),
+                text: passUntil
+                    ? t(
+                          `Войдите на странице сети. До ${clock(passUntil)} закрыты только сайты из списка, потом защита вернётся сама`,
+                          `Sign in on the network page. Until ${clock(passUntil)} only the listed sites are blocked, then protection comes back by itself`,
+                      )
+                    : t(
+                          'Так бывает в гостинице, кафе или аэропорту. После входа программа подключится сама',
+                          'Hotels, cafes and airports do this. The program will connect by itself after you sign in',
+                      ),
             };
         case 'revoked':
             return {

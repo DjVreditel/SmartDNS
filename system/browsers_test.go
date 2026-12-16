@@ -3,6 +3,7 @@ package system
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -17,8 +18,11 @@ func TestBypassing(t *testing.T) {
 	write(filepath.Join(local, `Google\Chrome\User Data\Local State`), `{"dns_over_https":{"mode":"secure","templates":"https://dns.example/"}}`)
 	write(filepath.Join(local, `Microsoft\Edge\User Data\Local State`), `{"dns_over_https":{"mode":"automatic"}}`)
 	write(filepath.Join(roaming, `Mozilla\Firefox\Profiles\a.default\prefs.js`), `user_pref("network.trr.mode", 3);`)
-	found := Bypassing(local, roaming)
-	if len(found) != 2 || found[0].Name != "Chrome" || found[1].Name != "Firefox" {
+	nobody := func(string) bool { return false }
+	if found := Bypassing(local, roaming, nobody); !slices.Equal(found, []string{"Chrome", "Firefox"}) {
+		t.Fatal(found)
+	}
+	if found := Bypassing(local, roaming, func(policy string) bool { return policy == `Google\Chrome` }); !slices.Equal(found, []string{"Firefox"}) {
 		t.Fatal(found)
 	}
 }

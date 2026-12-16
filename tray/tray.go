@@ -37,6 +37,8 @@ func describe(s core.State, err error) look {
 		return look{"wait", prefs.T("Подключаюсь к серверу", "Connecting to the server")}
 	case s.Health == core.Offline:
 		return look{"wait", prefs.T("Нет интернета", "No internet")}
+	case s.Health == core.Portal:
+		return look{"wait", prefs.T("Сеть просит войти", "The network asks you to sign in")}
 	case s.Health == core.Revoked:
 		return look{"down", prefs.T("Сервер закрыл доступ", "The server closed access")}
 	}
@@ -132,6 +134,9 @@ func ready() {
 		}
 		if s.On && s.Health == core.Down && last != core.Down {
 			notify(prefs.T("Сервер не отвечает", "The server is not answering"), consequence(s.Mode))
+		}
+		if s.On && s.Health == core.Portal && last != core.Portal {
+			notify(prefs.T("Сеть просит войти", "The network asks you to sign in"), prefs.T("Откройте Smart DNS, чтобы попасть на страницу входа", "Open Smart DNS to get to the sign-in page"))
 		}
 		if s.On && s.Health == core.Up && last == core.Down {
 			notify(prefs.T("Сервер снова отвечает", "The server is answering again"), prefs.T("Всё работает как обычно", "Everything works as usual"))

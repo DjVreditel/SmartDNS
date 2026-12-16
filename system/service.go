@@ -96,6 +96,10 @@ func startKeeper(ctx context.Context) (*keeper, error) {
 		return nil, err
 	}
 	go k.engine.Run(ctx)
+	go watchNetwork(ctx, func() {
+		resolver.forget()
+		k.engine.NetworkChanged()
+	})
 	k.apply()
 	return k, nil
 }

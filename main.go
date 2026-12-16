@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "1.1.0"
+	version = "1.2.0"
 	idYes   = 6
 )
 
@@ -39,7 +39,12 @@ func main() {
 	case "--tray":
 		tray.Run()
 	case "install":
-		elevated(func() error { return system.Install(argument(2), version) })
+		elevated(func() error { return system.Install(argument(2), version, argument(3)) })
+	case "update":
+		elevated(func() error { return system.Update(version, argument(2)) })
+	case "--after":
+		system.WaitForExit(argument(2))
+		exit(window())
 	case "connect":
 		if len(os.Args) < 3 {
 			exit(errors.New("usage: SmartDNS.exe connect <link>"))

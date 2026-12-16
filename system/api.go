@@ -31,6 +31,11 @@ type Command struct {
 	Link   string      `json:"link"`
 }
 
+type SiteChange struct {
+	Name   string `json:"name"`
+	Action string `json:"action"`
+}
+
 type List struct {
 	ID   string `json:"id"`
 	File string `json:"file"`
@@ -132,6 +137,12 @@ func routes(e *core.Engine, resolver *Resolver) http.Handler {
 	})
 	handle(mux, "/rule", smallBody, changing, func(_ *http.Request, c Command) (any, error) { return nil, e.SetRule(c.Name, c.Action) })
 	handle(mux, "/settings/save", settingsBody, changing, func(_ *http.Request, next core.Settings) (any, error) { return nil, e.SetSettings(next) })
+	handle(mux, "/sites", smallBody, reading, func(*http.Request, Command) (any, error) { return e.Sites(), nil })
+	handle(mux, "/sites/editing", smallBody, reading, func(r *http.Request, _ Command) (any, error) { return e.Editing(r.Context()) })
+	handle(mux, "/sites/change", smallBody, changing, func(r *http.Request, c SiteChange) (any, error) {
+		return e.ChangeSite(r.Context(), c.Name, c.Action)
+	})
+	handle(mux, "/portal", smallBody, changing, func(*http.Request, Command) (any, error) { return nil, e.OpenPortal() })
 	handle(mux, "/list", backupBody, changing, func(_ *http.Request, l List) (any, error) { return e.SetList(l.ID, l.File, l.Text) })
 	handle(mux, "/restore", backupBody, changing, func(_ *http.Request, b core.Backup) (any, error) { return nil, e.Restore(b) })
 	return mux
@@ -156,7 +167,7 @@ func serveAPI(ctx context.Context, e *core.Engine, resolver *Resolver) error {
 var ErrNoService = errors.New("Служба не отвечает")
 
 var client = http.Client{
-	Timeout: 20 * time.Second,
+	Timeout: 90 * time.Second,
 	Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return winio.DialPipeContext(ctx, pipe)
 	}},

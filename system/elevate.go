@@ -3,6 +3,7 @@ package system
 import (
 	"errors"
 	"os"
+	"strconv"
 	"syscall"
 	"unsafe"
 
@@ -37,6 +38,15 @@ func RunElevated(args ...string) error {
 	if err != nil {
 		return err
 	}
+	return runElevated(exe, args...)
+}
+
+func RunUpdate() error {
+	return runElevated(InstalledExe(), "update", strconv.Itoa(os.Getpid()))
+}
+
+func runElevated(exe string, args ...string) error {
+	var err error
 	line := ""
 	for _, arg := range args {
 		line += syscall.EscapeArg(arg) + " "

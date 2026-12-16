@@ -59,7 +59,7 @@ func importFrom(path string) error {
 		if link == "" {
 			link = system.Standalone
 		}
-		if err := system.Install(link, version); err != nil {
+		if err := system.Install(link, version, ""); err != nil {
 			return err
 		}
 	}

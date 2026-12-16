@@ -169,15 +169,18 @@ func (a *App) ConnectAlone(servers []core.Server) error {
 
 type Options struct {
 	Autostart bool   `json:"autostart"`
+	Browsers  bool   `json:"browsers"`
 	LogDir    string `json:"logDir"`
 	Admin     bool   `json:"admin"`
 }
 
 func (a *App) Options() Options {
-	return Options{Autostart: system.Autostart(), LogDir: system.LogDir(), Admin: system.Admin()}
+	return Options{Autostart: system.Autostart(), Browsers: system.BrowsersManaged(), LogDir: system.LogDir(), Admin: system.Admin()}
 }
 
 func (a *App) SetAdminOnly(on bool) error { return setFlag(system.OptionAdminOnly, on) }
+
+func (a *App) SetBrowsers(on bool) error { return setFlag(system.OptionBrowsers, on) }
 
 func (a *App) SetAutostart(on bool) error { return setFlag(system.OptionAutostart, on) }
 

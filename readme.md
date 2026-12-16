@@ -57,6 +57,16 @@ The whole-internet block stays in place after a reboot and if the service itself
 </tr>
 </table>
 
+## The list of sites
+
+<img src="docs/sites.webp" width="640" alt="Sites: the list from the server with a search and a button to add a site">
+
+The Sites page shows every address the server routes through itself, with a search. The program checks the list every minute, so a change on the server reaches your computer almost at once.
+
+The list can also be changed from the program: add a site or send it directly, for everyone who uses the server. The server owner has to allow this for your computer in the Telegram panel. By default it is off.
+
+If a site doesn't open, go to Rules, type its address and click "Try to open it". The program shows whether the request went through the server and where it stopped.
+
 ## Rules and DNS servers
 
 A rule sends the chosen sites to another DNS server, opens them directly or blocks them. A rule can:
@@ -94,9 +104,11 @@ Uninstall it like any other program, in Settings under Apps. Your previous DNS s
 
 - A Windows NRPT rule intercepts the queries. Network adapter settings are not changed.
 - Queries go to the server over DNS over HTTPS.
+- Chrome, Edge, Firefox and some other browsers can ask for addresses on their own. A switch in the settings turns that off with a Windows policy, and the browser then says it is managed by your organization. Uninstalling removes the policy.
+- In a hotel or cafe network with a sign-in page, a button lifts the whole-internet block for up to 10 minutes so you can sign in. Listed sites stay blocked unless you chose "Open everything directly".
 - The Windows firewall (WFP) does the blocking. In every mode except "Open everything directly" it also blocks other DNS servers on ports 53 and 853.
 - The server link is stored in `C:\ProgramData\SmartDNS`, and only an administrator can read it.
-- The server's site list is updated every hour.
+- When the window opens, the program asks GitHub whether there is a new version. It installs one only after you click the button, and checks the SHA-256 of the file first.
 - The log is kept in memory. If you turn on the log file, it stays on your computer for 30 days. There is no telemetry.
 - The settings can be locked so that only an administrator can change them.
 
@@ -121,11 +133,12 @@ The full test runs in a virtual machine and does not touch your computer's setti
 ```bash
 bash e2e/prepare.sh <folder>
 bash e2e/modes.sh <folder>
+bash e2e/features.sh <folder>
 bash e2e/life.sh <folder>
 ```
 
 GitHub Actions builds the release. Raise the version in `wails.json` and `main.go`, then push a tag with the same number:
 
 ```bash
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.2.0 && git push origin v1.2.0
 ```

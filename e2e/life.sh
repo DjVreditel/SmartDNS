@@ -24,8 +24,8 @@ echo "== reboot while the server is silent"; vm "Restart-Computer -Force"; sleep
 until vm "hostname" >/dev/null 2>&1; do sleep 2; done; vm "$C; $C /state"
 docker unpause sdns-mock >/dev/null; sleep 12; echo "== server is back after reboot"; vm "$C"
 
-echo "== uninstall"; docker pause sdns-mock >/dev/null; sleep 12
-vm "$(run 'C:\Program Files\Smart DNS\SmartDNS.exe' "'uninstall','--quiet'"); sleep 6; $C; 'left: ' + ((Test-Path 'C:\\Program Files\\Smart DNS'), (Test-Path C:\\ProgramData\\SmartDNS), (Test-Path HKLM:\\SOFTWARE\\SmartDNS), [bool](Get-Service SmartDNS -ErrorAction SilentlyContinue), [bool](Get-DnsClientNrptRule), [bool](Get-DnsClientNrptPolicy -Effective) -join ' ')"
+echo "== uninstall"; vm "$(run 'C:\Program Files\Smart DNS\SmartDNS.exe' "'option','browsers','on'"); 'browser policy: ' + (Test-Path HKLM:\\SOFTWARE\\Policies\\Google\\Chrome)"; docker pause sdns-mock >/dev/null; sleep 12
+vm "$(run 'C:\Program Files\Smart DNS\SmartDNS.exe' "'uninstall','--quiet'"); sleep 6; $C; 'left: ' + ((Test-Path 'C:\\Program Files\\Smart DNS'), (Test-Path C:\\ProgramData\\SmartDNS), (Test-Path HKLM:\\SOFTWARE\\SmartDNS), (Test-Path HKLM:\\SOFTWARE\\Policies\\Google), (Test-Path HKLM:\\SOFTWARE\\Policies\\Mozilla), [bool](Get-Service SmartDNS -ErrorAction SilentlyContinue), [bool](Get-DnsClientNrptRule), [bool](Get-DnsClientNrptPolicy -Effective) -join ' ')"
 docker unpause sdns-mock >/dev/null
 
 echo "== wrong link"; vm "$(run 'C:\Users\tester\SmartDNS.exe' "'install','${LINK}x'"); (Get-ItemProperty HKLM:\\SOFTWARE\\SmartDNS).LastError; 'installed: ' + (Test-Path 'C:\\Program Files\\Smart DNS')"

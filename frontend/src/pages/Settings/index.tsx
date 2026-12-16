@@ -7,6 +7,7 @@ import Toggle from 'shared/components/Toggle';
 import { t } from 'shared/helpers/language';
 import { useAction } from 'shared/hooks/useAction';
 import { backend } from 'shared/services/backend';
+import type { Update } from 'shared/hooks/useUpdate';
 import type { Options, Preferences, Settings as Saved, State } from 'shared/services/types';
 import Transfer from './components/Transfer';
 import { LEVELS } from './constants/levels';
@@ -15,12 +16,23 @@ interface SettingsProps {
     state: State;
     settings: Saved;
     preferences: Preferences;
+    version: string;
+    update: Update;
     onPreferences: (next: Partial<Preferences>) => void;
     onSave: (next: Saved) => Promise<void>;
     onChanged: () => Promise<void>;
 }
 
-export default function Settings({ state, settings, preferences, onPreferences, onSave, onChanged }: SettingsProps) {
+export default function Settings({
+    state,
+    settings,
+    preferences,
+    version,
+    update,
+    onPreferences,
+    onSave,
+    onChanged,
+}: SettingsProps) {
     const [options, setOptions] = useState<Options>();
 
     const load = useCallback(() => backend.Options().then(setOptions), []);
@@ -62,6 +74,17 @@ export default function Settings({ state, settings, preferences, onPreferences, 
                     )}
                 </Toggle>
                 <Toggle
+                    title={t('Выключать «Безопасный DNS» в браузерах', 'Turn off secure DNS in browsers')}
+                    checked={options?.browsers ?? false}
+                    disabled={busy || !options}
+                    onChange={on => run(() => backend.SetBrowsers(on))}
+                >
+                    {t(
+                        'С ним браузер спрашивает адреса мимо сервера. Действует на Chrome, Edge, Яндекс Браузер, Brave, Vivaldi и Firefox',
+                        'With it a browser asks for addresses past the server. Works for Chrome, Edge, Yandex Browser, Brave, Vivaldi and Firefox',
+                    )}
+                </Toggle>
+                <Toggle
                     title={t('Настройки меняет только администратор', 'Only an administrator changes the settings')}
                     checked={state.adminOnly}
                     disabled={busy}
@@ -97,6 +120,25 @@ export default function Settings({ state, settings, preferences, onPreferences, 
                 </div>
             </section>
             <Transfer linked={state.linked} onSave={onSave} onImported={() => location.reload()} />
+            {update.error && <Notice kind="bad">{update.error}</Notice>}
+            <section className="card server">
+                <div>
+                    <strong>{t(`Версия ${version}`, `Version ${version}`)}</strong>
+                    <small role="status">
+                        {update.found && t(`Можно обновить до ${update.found}`, `You can update to ${update.found}`)}
+                        {update.found === '' && t('Новее пока нет', 'There is nothing newer yet')}
+                        {update.found === undefined && t('Новые версии выходят на GitHub', 'New versions come out on GitHub')}
+                    </small>
+                </div>
+                <button
+                    type="button"
+                    className={update.found ? 'primary' : 'secondary'}
+                    disabled={update.busy}
+                    onClick={update.found ? update.install : update.check}
+                >
+                    {update.found ? t('Обновить', 'Update') : t('Проверить', 'Check')}
+                </button>
+            </section>
             <section className="card server">
                 <div>
                     <strong>{t('Остановить службу', 'Stop the service')}</strong>

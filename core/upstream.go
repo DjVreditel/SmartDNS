@@ -16,6 +16,8 @@ import (
 	"github.com/miekg/dns"
 )
 
+var errNotReached = errors.New("Сервер не ответил")
+
 var ErrRevoked = errors.New("Сервер не принял эту ссылку. Попросите новую у владельца")
 
 type Ask func(ctx context.Context, q *dns.Msg) (*dns.Msg, error)
@@ -132,21 +134,27 @@ func (u *upstream) post(ctx context.Context, body []byte) (*dns.Msg, error) {
 	return r, r.Unpack(data)
 }
 
-func (u *upstream) fetchRoutes(ctx context.Context) (string, error) {
+func (u *upstream) fetchRoutes(ctx context.Context, stamp string) (text, next string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.link.routes(), nil)
 	if err != nil {
-		return "", err
+		return "", "", err
+	}
+	if stamp != "" {
+		req.Header.Set("If-Modified-Since", stamp)
 	}
 	res, err := u.http.Do(req)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusNotModified {
+		return "", stamp, nil
+	}
 	if res.StatusCode != http.StatusOK || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/plain") {
-		return "", fmt.Errorf("routes: %s", res.Status)
+		return "", "", fmt.Errorf("routes: %s", res.Status)
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
-	return string(data), err
+	return string(data), res.Header.Get("Last-Modified"), err
 }
 
 func (u *upstream) close() { u.http.CloseIdleConnections() }

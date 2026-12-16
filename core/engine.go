@@ -23,6 +23,7 @@ const (
 	Up         Health = "up"
 	Down       Health = "down"
 	Offline    Health = "offline"
+	Portal     Health = "portal"
 	Revoked    Health = "revoked"
 )
 
@@ -38,6 +39,7 @@ type State struct {
 	Linked     bool   `json:"linked"`
 	Main       string `json:"main"`
 	RouteCount int    `json:"routeCount"`
+	PassUntil  int64  `json:"passUntil"`
 	Since      int64  `json:"since"`
 	Problem    string `json:"problem"`
 	Revision   int64  `json:"revision"`
@@ -47,6 +49,7 @@ type Network struct {
 	Direct Ask
 	Owned  func(name string) bool
 	Via    func(name string) (ask Ask, bind Control, up bool)
+	Portal func(ctx context.Context, direct Ask) bool
 }
 
 type Engine struct {
@@ -58,27 +61,37 @@ type Engine struct {
 	onChange func()
 	journal  journal
 	wake     chan struct{}
+	portal   bool
+	portalAt time.Time
+	listing  sync.Mutex
 
-	mu       sync.RWMutex
-	cfg      Config
-	up       *upstream
-	link     Link
-	routes   Routes
-	health   Health
-	since    time.Time
-	lastOK   time.Time
-	fails    int
-	resumeAt time.Time
-	problem  string
-	revision int64
-	matchers []matcher
-	opened   map[string]Upstream
+	mu           sync.RWMutex
+	cfg          Config
+	up           *upstream
+	link         Link
+	routes       Routes
+	routesAt     time.Time
+	health       Health
+	since        time.Time
+	lastOK       time.Time
+	fails        int
+	resumeAt     time.Time
+	passUntil    time.Time
+	routesStamp  string
+	listRevision int64
+	problem      string
+	revision     int64
+	matchers     []matcher
+	opened       map[string]Upstream
 }
 
 func NewEngine(dir string, network Network, tlsConfig *tls.Config, onChange func(), note func(Event)) (*Engine, error) {
 	cfg, err := LoadConfig(dir)
 	if err != nil {
 		return nil, err
+	}
+	if network.Portal == nil {
+		network.Portal = askPortal
 	}
 	e := &Engine{dir: dir, net: network, tls: tlsConfig, onChange: onChange, note: note, cfg: cfg, health: Unlinked, since: time.Now(), wake: make(chan struct{}, 1),
 		checker: newValidator(), revision: time.Now().UnixMilli(), opened: map[string]Upstream{}}
@@ -94,9 +107,7 @@ func NewEngine(dir string, network Network, tlsConfig *tls.Config, onChange func
 	}
 	e.health = Connecting
 	e.up = newUpstream(e.link, network.Direct, e.serverIP, e.setServerIP, tlsConfig)
-	if data, err := os.ReadFile(filepath.Join(dir, "routes.txt")); err == nil {
-		e.routes = ParseRoutes(string(data))
-	}
+	e.loadRoutes()
 	return e, nil
 }
 
@@ -306,12 +317,13 @@ type Policy struct {
 	Mode     Mode
 	Healthy  bool
 	ServerIP string
+	List     int64
 }
 
 func (e *Engine) Policy() Policy {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	return Policy{Active: e.active(), Mode: e.cfg.Mode, Healthy: e.health == Up, ServerIP: e.address()}
+	return Policy{Active: e.active(), Mode: e.mode(), Healthy: e.health == Up, ServerIP: e.address(), List: e.listRevision}
 }
 
 func (e *Engine) address() string {
@@ -333,6 +345,9 @@ func (e *Engine) State() State {
 			s.Main = p.Name
 		}
 	}
+	if e.passing() {
+		s.PassUntil = e.passUntil.UnixMilli()
+	}
 	if !e.resumeAt.IsZero() {
 		s.ResumeAt = e.resumeAt.UnixMilli()
 	}
@@ -348,6 +363,9 @@ func (e *Engine) mark(health Health) {
 	changed := e.health != health
 	if changed {
 		e.health, e.since = health, time.Now()
+	}
+	if health == Up {
+		e.passUntil = time.Time{}
 	}
 	e.mu.Unlock()
 	if changed {
@@ -372,7 +390,8 @@ func (e *Engine) count(err error) {
 	} else {
 		e.fails++
 	}
-	down := e.fails >= 2 || (err != nil && e.health != Up)
+	waiting := e.health == Offline || e.health == Portal
+	down := !waiting && (e.fails >= 2 || (err != nil && e.health != Up))
 	e.mu.Unlock()
 	if err == nil {
 		e.mark(Up)
@@ -404,6 +423,9 @@ func (e *Engine) Run(ctx context.Context) {
 		if resumed {
 			e.resumeAt = time.Time{}
 		}
+		if !e.passUntil.IsZero() && !e.passing() {
+			e.passUntil, resumed = time.Time{}, true
+		}
 		health, lastOK, idle := e.health, e.lastOK, 20*time.Second
 		if e.cfg.Mode == Lock {
 			idle = 4 * time.Second
@@ -415,12 +437,9 @@ func (e *Engine) Run(ctx context.Context) {
 		if health != Up || time.Since(lastOK) > idle {
 			e.probe(ctx)
 		}
-		if e.up != nil && e.State().Health == Up && time.Since(refreshed) > time.Hour {
-			if e.refreshRoutes(ctx) {
-				refreshed = time.Now()
-			} else {
-				refreshed = time.Now().Add(-55 * time.Minute)
-			}
+		if e.up != nil && e.State().Health == Up && time.Since(refreshed) > time.Minute {
+			e.refreshRoutes(ctx)
+			refreshed = time.Now()
 		}
 		select {
 		case <-ctx.Done():
@@ -446,26 +465,25 @@ func (e *Engine) probe(ctx context.Context) {
 	}
 	if _, err := e.net.Direct(ctx, q); err != nil {
 		e.mark(Offline)
+	} else if e.behindPortal(ctx) {
+		e.mark(Portal)
 	} else {
 		e.mark(Down)
 	}
 }
 
-func (e *Engine) refreshRoutes(ctx context.Context) bool {
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	text, err := e.up.fetchRoutes(ctx)
-	if err != nil {
-		return false
-	}
-	routes := ParseRoutes(text)
-	if len(routes) == 0 {
-		return false
-	}
+func (e *Engine) NetworkChanged() {
 	e.mu.Lock()
-	e.routes = routes
+	e.lastOK = time.Time{}
+	for _, up := range e.opened {
+		up.Close()
+	}
+	clear(e.opened)
 	e.mu.Unlock()
-	return writeFile(filepath.Join(e.dir, "routes.txt"), []byte(text)) == nil
+	if e.up != nil {
+		e.up.close()
+	}
+	e.nudge()
 }
 
 type Verdict struct {
@@ -721,7 +739,7 @@ func (e *Engine) custom(ctx context.Context, q *dns.Msg, event *Event, rule Rule
 	}
 	event.Problem = err.Error()
 	e.mu.RLock()
-	open := main && e.cfg.Mode == Normal && !errors.Is(err, ErrUnsigned)
+	open := main && e.mode() == Normal && !errors.Is(err, ErrUnsigned)
 	e.mu.RUnlock()
 	if !open {
 		event.Via = ViaClosed
@@ -741,8 +759,8 @@ func (e *Engine) fallback(ctx context.Context, q *dns.Msg, event *Event) *dns.Ms
 func (e *Engine) smart(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 	e.mu.RLock()
 	listed := e.routes.Match(event.Name)
-	guarded := listed != "" || e.routes == nil
-	mode, health, server := e.cfg.Mode, e.health, e.address()
+	guarded := listed != "" || (e.routes == nil && !e.passing())
+	mode, health, server := e.mode(), e.health, e.address()
 	e.mu.RUnlock()
 	event.Server = e.link.Host
 	if health == Up || health == Connecting {

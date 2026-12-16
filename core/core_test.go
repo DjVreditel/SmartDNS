@@ -31,7 +31,8 @@ type world struct {
 func office(name string) bool { return strings.HasSuffix(name, ".office.example") }
 
 func network(direct Ask) Network {
-	return Network{Direct: direct, Owned: office, Via: func(name string) (Ask, Control, bool) { return direct, nil, name == "up" }}
+	return Network{Direct: direct, Owned: office, Via: func(name string) (Ask, Control, bool) { return direct, nil, name == "up" },
+		Portal: func(context.Context, Ask) bool { return false }}
 }
 
 func answer(q *dns.Msg, ip string) *dns.Msg {

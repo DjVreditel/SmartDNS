@@ -74,6 +74,7 @@ export interface Listed {
 
 export interface Options {
     autostart: boolean;
+    browsers: boolean;
     logDir: string;
     admin: boolean;
 }
@@ -90,7 +91,7 @@ export interface PickedBackup {
     rules: number;
 }
 
-export type Health = 'unlinked' | 'connecting' | 'up' | 'down' | 'offline' | 'revoked';
+export type Health = 'unlinked' | 'connecting' | 'up' | 'down' | 'offline' | 'portal' | 'revoked';
 
 export interface State {
     health: Health;
@@ -102,6 +103,7 @@ export interface State {
     linked: boolean;
     main: string;
     routeCount: number;
+    passUntil: number;
     since: number;
     problem: string;
     revision: number;
@@ -145,9 +147,28 @@ export interface Verdict {
     known: boolean;
 }
 
-export interface Browser {
-    name: string;
-    page: string;
+export interface Sites {
+    names: string[];
+    checkedAt: number;
+}
+
+export interface SiteRule {
+    domain: string;
+    kind: 'via' | 'never' | 'broad';
+}
+
+export interface Editing {
+    supported: boolean;
+    canEdit: boolean;
+    rules: SiteRule[];
+}
+
+export interface Opened {
+    stage: '' | 'dns' | 'connect' | 'tls' | 'answer' | 'closed';
+    status: number;
+    ip: string;
+    viaServer: boolean;
+    ms: number;
 }
 
 export interface Backend {
@@ -164,7 +185,14 @@ export interface Backend {
     Connect(link: string): Promise<void>;
     StartService(): Promise<void>;
     StopService(): Promise<void>;
-    Browsers(): Promise<Browser[]>;
+    Browsers(): Promise<string[]>;
+    Sites(): Promise<Sites>;
+    Editing(): Promise<Editing>;
+    ChangeSite(name: string, action: 'add' | 'remove' | 'reset'): Promise<Editing>;
+    TryOpen(name: string): Promise<Opened>;
+    OpenPortal(): Promise<void>;
+    NewVersion(): Promise<string>;
+    Update(): Promise<void>;
     Copy(text: string): Promise<void>;
     Settings(): Promise<Settings>;
     SaveSettings(next: Settings): Promise<void>;
@@ -178,6 +206,7 @@ export interface Backend {
     ComputerName(): Promise<string>;
     Options(): Promise<Options>;
     SetAdminOnly(on: boolean): Promise<void>;
+    SetBrowsers(on: boolean): Promise<void>;
     SetAutostart(on: boolean): Promise<void>;
     SetTray(visible: boolean): Promise<void>;
     PickLogDir(): Promise<void>;

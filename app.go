@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strconv"
 	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -86,12 +87,63 @@ func (a *App) StartService() error { return translated(system.RunElevated("start
 
 func (a *App) StopService() error { return translated(system.RunElevated("restore")) }
 
-func (a *App) Browsers() []system.Browser {
-	found := system.Bypassing(os.Getenv("LOCALAPPDATA"), os.Getenv("APPDATA"))
+func (a *App) Browsers() []string {
+	found := system.Bypassing(os.Getenv("LOCALAPPDATA"), os.Getenv("APPDATA"), system.ForbiddenByPolicy)
 	for i := range found {
-		found[i].Name = prefs.Message(found[i].Name)
+		found[i] = prefs.Message(found[i])
 	}
 	return found
+}
+
+func (a *App) Sites() (core.Sites, error) {
+	sites := core.Sites{Names: []string{}}
+	return sites, translated(system.Call("/sites", system.Command{}, &sites))
+}
+
+func (a *App) Editing() (core.Editing, error) {
+	editing := core.Editing{Rules: []core.SiteRule{}}
+	return editing, translated(system.Call("/sites/editing", system.Command{}, &editing))
+}
+
+func (a *App) ChangeSite(name, action string) (core.Editing, error) {
+	editing := core.Editing{Rules: []core.SiteRule{}}
+	return editing, translated(system.Call("/sites/change", system.SiteChange{Name: name, Action: action}, &editing))
+}
+
+func (a *App) OpenPortal() error {
+	if err := system.Call("/portal", system.Command{}, nil); err != nil {
+		return translated(err)
+	}
+	runtime.BrowserOpenURL(a.ctx, core.PortalPage)
+	return nil
+}
+
+func (a *App) TryOpen(name string) (Opened, error) {
+	var state system.State
+	if err := system.Call("/state", system.Command{}, &state); err != nil {
+		return Opened{}, translated(err)
+	}
+	opened, err := tryOpen(a.ctx, name, state.State)
+	return opened, translated(err)
+}
+
+func (a *App) NewVersion() (string, error) {
+	found, err := system.NewVersion(a.ctx, version)
+	return found, translated(err)
+}
+
+func (a *App) Update() error {
+	if err := system.RunUpdate(); err != nil {
+		return translated(err)
+	}
+	if err := startTray(); err != nil {
+		return translated(err)
+	}
+	if err := system.Open(system.InstalledExe(), "--after", strconv.Itoa(os.Getpid())); err != nil {
+		return translated(err)
+	}
+	runtime.Quit(a.ctx)
+	return nil
 }
 
 func (a *App) Copy(text string) error { return runtime.ClipboardSetText(a.ctx, text) }

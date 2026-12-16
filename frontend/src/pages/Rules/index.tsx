@@ -87,6 +87,7 @@ export default function Rules({ state, settings, initial, onSave }: RulesProps) 
             {error && <Notice kind="bad">{error}</Notice>}
             {verdict && (
                 <SiteCard
+                    key={`${verdict.name}:${verdict.ruleName}:${verdict.rule.action}`}
                     verdict={verdict}
                     state={state}
                     settings={settings}

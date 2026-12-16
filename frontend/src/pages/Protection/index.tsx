@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Notice from 'shared/components/Notice';
-import { t } from 'shared/helpers/language';
+import { locale, t } from 'shared/helpers/language';
 import { useAction } from 'shared/hooks/useAction';
 import { backend } from 'shared/services/backend';
-import type { Browser, Settings, State } from 'shared/services/types';
+import type { Update } from 'shared/hooks/useUpdate';
+import type { Settings, State } from 'shared/services/types';
 import Route from './components/Route';
 import { ALONE_MODES, MODES } from './constants/modes';
 import { describe, linkedText } from './helpers/describe';
@@ -11,29 +12,32 @@ import { describe, linkedText } from './helpers/describe';
 interface ProtectionProps {
     state: State;
     settings: Settings;
+    update: Update;
     onChanged: () => Promise<void>;
     onRelink: () => void;
 }
 
-export default function Protection({ state, settings, onChanged, onRelink }: ProtectionProps) {
-    const [browsers, setBrowsers] = useState<Browser[]>([]);
-    const [copied, setCopied] = useState('');
+export default function Protection({ state, settings, update, onChanged, onRelink }: ProtectionProps) {
+    const [browsers, setBrowsers] = useState<string[]>([]);
 
     const { run, busy, error } = useAction(onChanged);
 
     const { tone, title, text } = describe(state);
 
-    const copy = async (page: string) => {
-        await backend.Copy(page);
-        setCopied(page);
+    const names = new Intl.ListFormat(locale()).format(browsers);
+
+    const check = useCallback(() => backend.Browsers().then(setBrowsers, () => undefined), []);
+
+    const fixBrowsers = async () => {
+        await backend.SetBrowsers(true);
+        await check();
     };
 
     useEffect(() => {
-        const check = () => backend.Browsers().then(setBrowsers, () => undefined);
         check();
         window.addEventListener('focus', check);
         return () => window.removeEventListener('focus', check);
-    }, []);
+    }, [check]);
 
     return (
         <>
@@ -53,6 +57,27 @@ export default function Protection({ state, settings, onChanged, onRelink }: Pro
                 />
             </header>
             {(error || state.problem) && <Notice kind="bad">{error || state.problem}</Notice>}
+            {state.health === 'portal' && state.on && (
+                <div className="actions">
+                    <button type="button" className="primary" disabled={busy} onClick={() => run(() => backend.OpenPortal())}>
+                        {t('Открыть страницу входа', 'Open the sign-in page')}
+                    </button>
+                </div>
+            )}
+            {update.error && <Notice kind="bad">{update.error}</Notice>}
+            {update.found && (
+                <Notice
+                    kind="info"
+                    title={t(`Вышла версия ${update.found}`, `Version ${update.found} is out`)}
+                    action={
+                        <button type="button" className="secondary" disabled={update.busy} onClick={update.install}>
+                            {update.busy ? t('Обновляю', 'Updating') : t('Обновить', 'Update')}
+                        </button>
+                    }
+                >
+                    {t('Настройки сохранятся, окно откроется снова само.', 'Your settings stay, the window reopens by itself.')}
+                </Notice>
+            )}
             {state.linked && settings.default.action !== 'smart' && (
                 <Notice kind="warn" title={t('Сайты из списка идут мимо сервера', 'Listed sites bypass your server')}>
                     {t(
@@ -82,22 +107,25 @@ export default function Protection({ state, settings, onChanged, onRelink }: Pro
                     </button>
                 </div>
             )}
-            {browsers.map(({ name, page }) => (
+            {browsers.length > 0 && (
                 <Notice
-                    key={name}
                     kind="warn"
-                    title={t(`${name} обходит Smart DNS`, `${name} bypasses Smart DNS`)}
+                    title={t(
+                        `${names} ${browsers.length > 1 ? 'обходят' : 'обходит'} Smart DNS`,
+                        `${names} ${browsers.length > 1 ? 'bypass' : 'bypasses'} Smart DNS`,
+                    )}
                     action={
-                        <button type="button" className="secondary" onClick={() => copy(page)}>
-                            {copied === page ? t('Скопировано', 'Copied') : t('Скопировать адрес', 'Copy address')}
+                        <button type="button" className="secondary" disabled={busy} onClick={() => run(fixBrowsers)}>
+                            {t('Выключить', 'Turn off')}
                         </button>
                     }
                 >
-                    {t('В нём включён «Безопасный DNS». Откройте ', 'It has secure DNS turned on. Open ')}
-                    <code>{page}</code>
-                    {t(', выключите эту настройку и перезапустите браузер', ', turn this setting off and restart the browser')}
+                    {t(
+                        'Там включён «Безопасный DNS», запросы идут мимо сервера. Выключите его и перезапустите браузер. В браузере появится надпись, что им управляет организация: так он отмечает системные настройки.',
+                        'Secure DNS is on there, so queries go past the server. Turn it off and restart the browser. The browser will say your organization manages it: that is how it marks system settings.',
+                    )}
                 </Notice>
-            ))}
+            )}
             {(state.linked || state.main) && (
                 <fieldset className="card modes">
                     <legend>{t('Если сервер не отвечает', "If the server doesn't answer")}</legend>

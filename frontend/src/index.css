@@ -1343,3 +1343,21 @@ dialog footer .danger {
         animation: none;
     }
 }
+
+.sites li,
+.sites .row {
+    min-height: 44px;
+}
+
+.sites .row > span {
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.filters .primary {
+    height: 36px;
+}
+
+.site-card > [role='status']:empty {
+    display: none;
+}
