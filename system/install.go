@@ -1,0 +1,337 @@
+package system
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+	"unsafe"
+
+	"github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
+	"github.com/miekg/dns"
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+	"golang.org/x/sys/windows/svc"
+	"golang.org/x/sys/windows/svc/mgr"
+
+	"smartdns-client/core"
+)
+
+const (
+	runKey       = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
+	uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SmartDNS`
+	dataAccess   = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+)
+
+func withService(run func(*mgr.Service) error) error {
+	m, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(ServiceName)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	return run(s)
+}
+
+func stop(s *mgr.Service) error {
+	status, err := s.Query()
+	if err != nil || status.State == svc.Stopped {
+		return err
+	}
+	if _, err := s.Control(svc.Stop); err != nil && !errors.Is(err, windows.ERROR_SERVICE_NOT_ACTIVE) {
+		return err
+	}
+	for range 100 {
+		if status, err = s.Query(); err != nil || status.State == svc.Stopped {
+			return err
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return errors.New("служба не остановилась")
+}
+
+func StartService() error {
+	return withService(func(s *mgr.Service) error {
+		if err := s.Start(); err != nil && !errors.Is(err, windows.ERROR_SERVICE_ALREADY_RUNNING) {
+			return err
+		}
+		for range 50 {
+			if Call("/state", Command{}, nil) == nil {
+				return nil
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		return errors.New("служба не запустилась")
+	})
+}
+
+func StopService() error {
+	err := withService(stop)
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		err = nil
+	}
+	return errors.Join(err, Restore())
+}
+
+func askAnyone(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
+	if r, err := (&Resolver{}).Ask(ctx, q); err == nil {
+		return r, nil
+	}
+	ips, err := net.DefaultResolver.LookupIP(ctx, "ip4", strings.TrimSuffix(q.Question[0].Name, "."))
+	if err != nil {
+		return nil, err
+	}
+	r := new(dns.Msg).SetReply(q)
+	for _, ip := range ips {
+		r.Answer = append(r.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET}, A: ip})
+	}
+	return r, nil
+}
+
+func Install(text, version string) error {
+	var serverIP string
+	if text != "" {
+		link, err := core.ParseLink(text)
+		if err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if serverIP, err = core.CheckLink(ctx, link, askAnyone); err != nil {
+			return err
+		}
+	}
+	if err := withService(stop); err != nil && !errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		return err
+	}
+	if err := prepareData(text, serverIP); err != nil {
+		return err
+	}
+	if err := copyExe(); err != nil {
+		return err
+	}
+	if err := register(version); err != nil {
+		return err
+	}
+	return StartService()
+}
+
+func prepareData(link, serverIP string) error {
+	dir := DataDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	descriptor, err := windows.SecurityDescriptorFromString(dataAccess)
+	if err != nil {
+		return err
+	}
+	acl, _, err := descriptor.DACL()
+	if err != nil {
+		return err
+	}
+	if err := windows.SetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION|windows.PROTECTED_DACL_SECURITY_INFORMATION, nil, nil, acl, nil); err != nil {
+		return err
+	}
+	if link == "" {
+		return nil
+	}
+	config, err := core.LoadConfig(dir)
+	if err != nil {
+		return err
+	}
+	config.Link, config.ServerIP, config.On = strings.TrimSpace(link), serverIP, true
+	os.Remove(filepath.Join(dir, "routes.txt"))
+	return config.Save(dir)
+}
+
+func copyExe() error {
+	from, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	to := InstalledExe()
+	if strings.EqualFold(from, to) {
+		return nil
+	}
+	data, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(InstallDir(), 0o755); err != nil {
+		return err
+	}
+	closeWindows()
+	if _, err := os.Stat(to); err == nil {
+		old := to + ".old"
+		os.Remove(old)
+		if err := os.Rename(to, old); err != nil {
+			return err
+		}
+		deleteLater(old)
+	}
+	return os.WriteFile(to, data, 0o755)
+}
+
+func deleteLater(path string) {
+	if os.Remove(path) == nil {
+		return
+	}
+	if p, err := windows.UTF16PtrFromString(path); err == nil {
+		windows.MoveFileEx(p, nil, windows.MOVEFILE_DELAY_UNTIL_REBOOT)
+	}
+}
+
+func closeWindows() {
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(snapshot)
+	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
+	for err = windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
+		if entry.ProcessID == uint32(os.Getpid()) || !strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), exeName) {
+			continue
+		}
+		process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.PROCESS_TERMINATE|windows.SYNCHRONIZE, false, entry.ProcessID)
+		if err != nil {
+			continue
+		}
+		path := make([]uint16, windows.MAX_LONG_PATH)
+		size := uint32(len(path))
+		if windows.QueryFullProcessImageName(process, 0, &path[0], &size) == nil && strings.EqualFold(windows.UTF16ToString(path[:size]), InstalledExe()) {
+			windows.TerminateProcess(process, 0)
+			windows.WaitForSingleObject(process, 3000)
+		}
+		windows.CloseHandle(process)
+	}
+}
+
+func setValues(path string, values map[string]any) error {
+	k, _, err := registry.CreateKey(registry.LOCAL_MACHINE, path, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer k.Close()
+	for name, value := range values {
+		switch v := value.(type) {
+		case string:
+			err = errors.Join(err, k.SetStringValue(name, v))
+		case int:
+			err = errors.Join(err, k.SetDWordValue(name, uint32(v)))
+		}
+	}
+	return err
+}
+
+func register(version string) error {
+	exe := InstalledExe()
+	quoted := `"` + exe + `"`
+	if err := setValues(runKey, map[string]any{ServiceName: quoted + " --tray"}); err != nil {
+		return err
+	}
+	if err := setValues(uninstallKey, map[string]any{"DisplayName": Title, "DisplayVersion": version, "Publisher": Title, "DisplayIcon": exe,
+		"InstallLocation": InstallDir(), "UninstallString": quoted + " uninstall", "QuietUninstallString": quoted + " uninstall --quiet", "NoModify": 1, "NoRepair": 1, "EstimatedSize": 16000}); err != nil {
+		return err
+	}
+	if err := shortcut(); err != nil {
+		return fmt.Errorf("shortcut: %w", err)
+	}
+	m, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(ServiceName)
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		s, err = m.CreateService(ServiceName, exe, mgr.Config{StartType: mgr.StartAutomatic, DisplayName: Title,
+			Description: "Отправляет запросы DNS на ваш сервер Smart DNS и закрывает сайты, когда он не отвечает", Dependencies: []string{"BFE", "nsi", "Tcpip"}}, "service")
+	}
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	again := mgr.RecoveryAction{Type: mgr.ServiceRestart, Delay: time.Second}
+	return errors.Join(s.SetRecoveryActions([]mgr.RecoveryAction{again, again, {Type: mgr.ServiceRestart, Delay: 10 * time.Second}}, 3600), s.SetRecoveryActionsOnNonCrashFailures(true))
+}
+
+func shortcutPath() string {
+	return filepath.Join(known(windows.FOLDERID_CommonPrograms, `C:\ProgramData\Microsoft\Windows\Start Menu\Programs`), Title+".lnk")
+}
+
+func shortcut() error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	var already *ole.OleError
+	if err := ole.CoInitialize(0); err != nil && !(errors.As(err, &already) && already.Code() == uintptr(windows.S_FALSE)) {
+		return err
+	}
+	defer ole.CoUninitialize()
+	object, err := oleutil.CreateObject("WScript.Shell")
+	if err != nil {
+		return err
+	}
+	defer object.Release()
+	shell, err := object.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		return err
+	}
+	defer shell.Release()
+	made, err := oleutil.CallMethod(shell, "CreateShortcut", shortcutPath())
+	if err != nil {
+		return err
+	}
+	link := made.ToIDispatch()
+	defer link.Release()
+	if _, err := oleutil.PutProperty(link, "TargetPath", InstalledExe()); err != nil {
+		return err
+	}
+	_, err = oleutil.CallMethod(link, "Save")
+	return err
+}
+
+func Uninstall() error {
+	err := StopService()
+	if removed := withService((*mgr.Service).Delete); removed != nil && !errors.Is(removed, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		err = errors.Join(err, removed)
+	}
+	if err != nil {
+		return err
+	}
+	closeWindows()
+	if k, opened := registry.OpenKey(registry.LOCAL_MACHINE, runKey, registry.SET_VALUE); opened == nil {
+		k.DeleteValue(ServiceName)
+		k.Close()
+	}
+	registry.DeleteKey(registry.LOCAL_MACHINE, uninstallKey)
+	registry.DeleteKey(registry.LOCAL_MACHINE, resultKey)
+	os.Remove(shortcutPath())
+	err = os.RemoveAll(DataDir())
+	return errors.Join(err, removeFolderLater(InstallDir()))
+}
+
+func removeFolderLater(dir string) error {
+	cmd := exec.Command(filepath.Join(known(windows.FOLDERID_System, `C:\Windows\System32`), "cmd.exe"))
+	cmd.Dir = os.TempDir()
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NEW_PROCESS_GROUP,
+		CmdLine: fmt.Sprintf(`cmd.exe /d /c for /l %%i in (1,1,150) do (rd /s /q "%s" 2>nul & if not exist "%s" exit & ping -n 3 127.0.0.1 >nul)`, dir, dir)}
+	return cmd.Start()
+}
+
+func Admin() bool {
+	return windows.GetCurrentProcessToken().IsElevated()
+}
+
+func Quiet() bool { return slices.Contains(os.Args, "--quiet") }

@@ -1,0 +1,52 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq -r .info.productVersion wails.json)"
+          grep -q "version = \"${GITHUB_REF_NAME#v}\"" main.go
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Tests
+        shell: bash
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/bin
+          sha256sum SmartDNS.exe > SmartDNS.exe.sha256
+          gh release create "$GITHUB_REF_NAME" SmartDNS.exe SmartDNS.exe.sha256 \
+            --title "Smart DNS ${GITHUB_REF_NAME#v}" --notes-file ../../release-notes.md
