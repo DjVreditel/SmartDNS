@@ -51,7 +51,7 @@ func TestRunningProgramsAreNamed(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, app := range list {
-		if app.Name == "" || strings.HasPrefix(strings.ToLower(app.Path), strings.ToLower(os.Getenv("SystemRoot"))) {
+		if app.Name == "" || strings.HasPrefix(strings.ToLower(app.Path), strings.ToLower(os.Getenv("SystemRoot"))+`\`) {
 			t.Errorf("%+v", app)
 		}
 	}
