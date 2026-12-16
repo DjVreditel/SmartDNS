@@ -1,96 +1,101 @@
 <div align="center">
 
-# Smart DNS для Windows
+# Smart DNS for Windows
 
-Подключает компьютер к вашему серверу Smart DNS и не показывает ваш IP сайтам из списка, даже когда сервер не отвечает.
+**English** | [Русский](readme.ru.md)
+
+Connects your computer to your own Smart DNS server and keeps your IP hidden from the sites on its list, even when the server stops answering.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
 
-[**Скачать SmartDNS.exe**](../../releases/latest)
+[**Download SmartDNS.exe**](../../releases/latest)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/main-dark.webp">
-  <img src="docs/main.webp" width="760" alt="Главный экран: сервер отвечает, ниже выбор действия на случай сбоя">
+  <img src="docs/main.webp" width="760" alt="Main screen: the server is answering, with the choice of what to do if it fails below">
 </picture>
 
 </div>
 
-## Что она делает
+> [!NOTE]
+> The program's interface is in Russian only.
 
-Сервер Smart DNS открывает через себя только нужные сайты, например ChatGPT, Claude или Xbox. Остальные сайты открываются напрямую. Программа отправляет на сервер запросы DNS со всего компьютера, поэтому настраивать каждый браузер отдельно не нужно.
+## What it does
 
-Она работает фоновой службой и запускается вместе с Windows. Значок рядом с часами показывает, отвечает ли сервер. Через него же можно поставить паузу.
+A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Xbox. All other sites open directly. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
 
-## Если сервер не отвечает
+It runs as a background service and starts with Windows. The icon next to the clock shows whether the server is answering, and you can pause the program from there.
 
-| Что выбрать | Сайты из списка | Остальной интернет |
+## If the server doesn't answer
+
+| Option | Sites on the list | The rest of the internet |
 | --- | --- | --- |
-| Закрыть сайты из списка (включено сразу) | закрыты | работает |
-| Закрыть весь интернет | закрыты | закрыт, кроме домашней сети |
-| Открывать всё напрямую | видят ваш IP | работает |
+| Block the listed sites (default) | blocked | works |
+| Block the whole internet | blocked | blocked, except the home network |
+| Open everything directly | see your IP | works |
 
-Запрет на весь интернет действует и после перезагрузки, и при сбое самой службы. Если сервер завис, этот запрет включается через 8-16 секунд.
+The whole-internet block stays in place after a reboot and if the service itself crashes. If the server hangs, this block takes effect in 8-16 seconds.
 
 > [!IMPORTANT]
-> Программа прячет ваш IP только от сайтов из списка сервера. Остальные сайты видят его всегда. Чтобы скрыть IP полностью, нужен VPN.
+> The program hides your IP only from the sites on the server's list. All other sites always see it. To hide your IP completely, you need a VPN.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/down.webp" alt="Сервер не отвечает: сайты из списка закрыты, остальные работают"></td>
-<td width="50%"><img src="docs/journal.webp" alt="Журнал: адреса и способ, которым они открылись"></td>
+<td width="50%"><img src="docs/down.webp" alt="The server is not answering: listed sites are blocked, the rest work"></td>
+<td width="50%"><img src="docs/journal.webp" alt="Log: addresses and how each one was opened"></td>
 </tr>
 <tr>
-<td>Видно, что закрыто и что продолжает работать</td>
-<td>В журнале можно нажать на адрес и задать для него правило</td>
+<td>Shows what is blocked and what still works</td>
+<td>Click an address in the log to set a rule for it</td>
 </tr>
 </table>
 
-## Установка
+## Installation
 
-1. Скачайте `SmartDNS.exe` со страницы [релизов](../../releases/latest) и запустите.
-2. Вставьте ссылку вида `https://dns.example.com:8443/dns-query/…`. Её даёт владелец сервера или бот Smart DNS.
-3. Разрешите изменения, когда спросит Windows.
+1. Download `SmartDNS.exe` from the [releases](../../releases/latest) page and run it.
+2. Paste a link like `https://dns.example.com:8443/dns-query/…`. You get it from the server owner or the Smart DNS bot.
+3. Allow the changes when Windows asks.
 
-Нужна 64-битная Windows 10 или 11 и свой сервер Smart DNS: с обычными публичными DNS программа не работает.
+You need 64-bit Windows 10 or 11 and your own Smart DNS server. The program does not work with ordinary public DNS services.
 
 > [!NOTE]
-> Файл пока без цифровой подписи, и Windows может написать «Система Windows защитила ваш компьютер». Нажмите «Подробнее», затем «Выполнить в любом случае». Сверить контрольную сумму можно в PowerShell: `Get-FileHash .\SmartDNS.exe`.
+> The file has no digital signature yet, so Windows may show "Windows protected your PC". Click "More info", then "Run anyway". To check the checksum, run `Get-FileHash .\SmartDNS.exe` in PowerShell.
 
-Удаляется программа как обычно, через «Параметры» и «Приложения». Прежние настройки DNS вернутся сами.
+Uninstall it like any other program, in Settings under Apps. Your previous DNS settings come back automatically.
 
-## Как это устроено
+## How it works
 
-- Запросы перехватывает правило Windows NRPT, настройки сетевых адаптеров не меняются.
-- На сервер запросы уходят по DNS over HTTPS.
-- Запреты ставит фаервол Windows (WFP). Кроме режима «Открывать всё напрямую», он закрывает и чужие DNS на портах 53 и 853.
-- Ссылка на сервер лежит в `C:\ProgramData\SmartDNS`, прочитать её может только администратор.
-- Журнал хранится в памяти и никуда не отправляется. Телеметрии нет.
+- A Windows NRPT rule intercepts the queries. Network adapter settings are not changed.
+- Queries go to the server over DNS over HTTPS.
+- The Windows firewall (WFP) does the blocking. In every mode except "Open everything directly" it also blocks other DNS servers on ports 53 and 853.
+- The server link is stored in `C:\ProgramData\SmartDNS`, and only an administrator can read it.
+- The log is kept in memory and is never sent anywhere. There is no telemetry.
 
-## Разработка
+## Development
 
-| Папка | Что внутри |
+| Folder | Contents |
 | --- | --- |
-| [`core/`](core) | Выбор пути для запроса, связь с сервером, журнал |
-| [`system/`](system) | Служба, перехват DNS, фаервол, установка и удаление |
-| [`tray/`](tray) | Значок рядом с часами |
-| [`frontend/`](frontend) | Окно на React |
-| [`e2e/`](e2e) | Проверка на Windows 11 в Docker |
+| [`core/`](core) | Choosing the route for a query, talking to the server, the log |
+| [`system/`](system) | Service, DNS interception, firewall, install and uninstall |
+| [`tray/`](tray) | The icon next to the clock |
+| [`frontend/`](frontend) | The window, built with React |
+| [`e2e/`](e2e) | Tests on Windows 11 in Docker |
 
-Для сборки нужны Go и Node:
+You need Go and Node to build it:
 
 ```powershell
 .\build.ps1
 ```
 
-Полная проверка идёт в виртуальной машине и не трогает настройки вашего компьютера. Первый запуск скачивает Windows и занимает минут пятнадцать:
+The full test runs in a virtual machine and does not touch your computer's settings. The first run downloads Windows and takes about fifteen minutes:
 
 ```bash
-bash e2e/prepare.sh <папка>
-bash e2e/modes.sh <папка>
-bash e2e/life.sh <папка>
+bash e2e/prepare.sh <folder>
+bash e2e/modes.sh <folder>
+bash e2e/life.sh <folder>
 ```
 
-Релиз собирает GitHub Actions. Поднимите версию в `wails.json` и `main.go` и отправьте тег с тем же номером:
+GitHub Actions builds the release. Raise the version in `wails.json` and `main.go`, then push a tag with the same number:
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
