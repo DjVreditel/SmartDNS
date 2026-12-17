@@ -157,7 +157,7 @@ bash e2e/life.sh <папка>
 Релиз собирает GitHub Actions. Поднимите версию в `wails.json` и `main.go` и отправьте тег с тем же номером:
 
 ```bash
-git tag v1.3.0 && git push origin v1.3.0
+git tag v1.3.1 && git push origin v1.3.1
 ```
 
 Иконки и списки сайтов взяты из открытых проектов: [third-party.md](third-party.md).

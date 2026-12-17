@@ -83,6 +83,7 @@ type Engine struct {
 	revision     int64
 	matchers     []matcher
 	kept         matcher
+	sealed       bool
 	opened       map[string]Upstream
 }
 
@@ -187,6 +188,7 @@ func (e *Engine) SetSettings(next Settings) error {
 			}
 		}
 		e.cfg.Settings = next
+		e.sealed = false
 		e.compile()
 		e.restart()
 	})
@@ -315,6 +317,16 @@ func (e *Engine) active() bool {
 }
 
 func (e *Engine) keeps(name string) bool { return e.active() && e.kept.match(name) != "" }
+
+func (e *Engine) SetSealed(sealed bool) {
+	e.mu.Lock()
+	e.sealed = sealed
+	e.mu.Unlock()
+}
+
+func (e *Engine) exposed() bool {
+	return e.active() && len(e.cfg.Settings.Apps) > 0 && !e.sealed
+}
 
 type Policy struct {
 	Active   bool
@@ -749,7 +761,7 @@ func (e *Engine) custom(ctx context.Context, q *dns.Msg, event *Event, rule Rule
 	}
 	event.Problem = err.Error()
 	e.mu.RLock()
-	open := main && e.mode() == Normal && !errors.Is(err, ErrUnsigned) && !e.keeps(event.Name)
+	open := main && e.mode() == Normal && !errors.Is(err, ErrUnsigned) && !e.keeps(event.Name) && !e.exposed()
 	e.mu.RUnlock()
 	if !open {
 		event.Via = ViaClosed
@@ -771,7 +783,7 @@ func (e *Engine) smart(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 	listed := e.routes.Match(event.Name)
 	guarded := listed != "" || (e.routes == nil && !e.passing())
 	mode, health, server := e.mode(), e.health, e.address()
-	kept := e.keeps(event.Name)
+	kept := e.keeps(event.Name) || (guarded && e.exposed())
 	e.mu.RUnlock()
 	event.Server = e.link.Host
 	if health == Up || health == Connecting {

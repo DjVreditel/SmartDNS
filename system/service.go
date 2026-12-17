@@ -126,7 +126,14 @@ func (k *keeper) apply() {
 	}
 	p := k.engine.Policy()
 	capture := p.Active && k.listener != ""
+	if p.Healthy {
+		k.engine.SetSealed(false)
+		if p != k.last {
+			FlushDNS()
+		}
+	}
 	err := k.firewall.Apply(p, k.programFiles(p))
+	k.engine.SetSealed(err == nil && p.Active && !p.Healthy)
 	if capture {
 		err = errors.Join(err, Capture(k.listener))
 	} else {

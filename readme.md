@@ -157,7 +157,7 @@ bash e2e/life.sh <folder>
 GitHub Actions builds the release. Raise the version in `wails.json` and `main.go`, then push a tag with the same number:
 
 ```bash
-git tag v1.3.0 && git push origin v1.3.0
+git tag v1.3.1 && git push origin v1.3.1
 ```
 
 The icons and the site lists come from open projects: [third-party.md](third-party.md).

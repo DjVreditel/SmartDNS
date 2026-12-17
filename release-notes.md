@@ -1,6 +1,10 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
-New in this version:
+New in 1.3.1:
+
+- fixed: in the "Open everything directly" mode, a program you chose by its `.exe` file could reach a listed site with your real IP for 10-20 seconds, until the program noticed that the server was silent
+
+New in 1.3.0:
 
 - you can choose programs and sites that go offline while the server is not answering: more than 50 ready-made items with icons, such as Claude, ChatGPT, Discord and Steam, or any `.exe` file. One item covers the whole program and its sites
 - the block survives a reboot and a service crash, and the programs keep the home network
@@ -18,7 +22,11 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
 
-Что нового:
+Что нового в 1.3.1:
+
+- исправлено: в режиме «Открывать всё напрямую» программа, выбранная своим файлом `.exe`, могла 10-20 секунд обращаться к сайтам из списка с вашим настоящим IP, пока сбой сервера не замечен
+
+Что нового в 1.3.0:
 
 - можно выбрать программы и сайты, которые останутся без интернета, пока сервер не отвечает: больше 50 готовых пунктов с иконками, например Claude, ChatGPT, Discord и Steam, или любой файл `.exe`. Один пункт закрывает и программу целиком, и её сайты
 - запрет действует и после перезагрузки, и при сбое службы, а домашняя сеть программам доступна

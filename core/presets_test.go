@@ -63,3 +63,29 @@ func TestPresetSitesCloseWithTheServer(t *testing.T) {
 		t.Fatal("an unknown set was accepted")
 	}
 }
+
+func TestListedSitesWaitForTheBlock(t *testing.T) {
+	w := newWorld(t, Normal)
+	ask := func(name string) int {
+		return w.engine.Resolve(t.Context(), new(dns.Msg).SetQuestion(name, dns.TypeA)).Rcode
+	}
+	w.broken.Store(true)
+	if code := ask("listed.example."); code != dns.RcodeSuccess {
+		t.Fatal("closed without chosen programs", code)
+	}
+	next := w.engine.Settings()
+	next.Apps = []App{{Name: "Chat", Path: `C:\Apps\chat.exe`}}
+	if err := w.engine.SetSettings(next); err != nil {
+		t.Fatal(err)
+	}
+	if code := ask("listed.example."); code != dns.RcodeServerFailure {
+		t.Fatal("open before the block", code)
+	}
+	if code := ask("other.example."); code != dns.RcodeSuccess {
+		t.Fatal("another site is closed", code)
+	}
+	w.engine.SetSealed(true)
+	if code := ask("listed.example."); code != dns.RcodeSuccess {
+		t.Fatal("closed after the block", code)
+	}
+}

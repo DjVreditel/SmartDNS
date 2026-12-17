@@ -18,6 +18,9 @@ for mode in protect normal lock; do
 done
 echo "== server is back"; vm "$C /mode -mode normal" >/dev/null; vm "$A"
 
+echo "== the chosen program never reaches a listed site directly, normal"
+vm "$A -watch 50" & sleep 8; docker pause sdns-mock >/dev/null; sleep 28; docker unpause sdns-mock >/dev/null; wait; until_health up
+
 echo "== an open download is cut"
 vm "\$p = Start-Process C:\\Apps\\app-1.0.1\\chat.exe -ArgumentList '-s','-o','NUL','--limit-rate','20k','--speed-time','5','--speed-limit','1','http://speed.cloudflare.com/__down?bytes=50000000' -PassThru -WindowStyle Hidden; for (\$i = 1; \$i -le 45 -and -not \$p.HasExited; \$i++) { Start-Sleep 1 }; 'stopped after ' + \$i + ' s, exit ' + \$p.ExitCode" &
 sleep 8; docker pause sdns-mock >/dev/null; wait; back

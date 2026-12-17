@@ -1,4 +1,4 @@
-param([switch]$prepare, [switch]$brief, [switch]$presets, [string]$save)
+param([switch]$prepare, [switch]$brief, [switch]$presets, [int]$watch, [string]$save)
 $apps = 'C:\Apps\app-1.0.1', 'C:\Apps\app-1.0.2'
 $discord = "$env:LOCALAPPDATA\Discord"
 $steam = 'C:\Games\Valve'
@@ -31,6 +31,19 @@ if ($presets) {
   Start-Sleep 1
   '{0,-20} internet {1}' -f 'Claude from Store', $(if ((Get-Content C:\Apps\store.txt) -eq '000') { 'closed' } else { 'open' })
   foreach ($name in 'discord.com', 'cdn.discordapp.com', 'store.steampowered.com', 'claude.ai', 'suno.com', 'wikipedia.org') { '{0,-24} site {1}' -f $name, (Site $name) }
+  return
+}
+if ($watch) {
+  $seen = [ordered]@{}
+  $end = (Get-Date).AddSeconds($watch)
+  while ((Get-Date) -lt $end) {
+    Clear-DnsClientCache
+    $ip = & "$($apps[0])\chat.exe" -s -k -m 2 -o NUL -w '%{remote_ip}' https://example.org/
+    if (-not $ip) { $ip = 'closed' }
+    $seen[$ip]++
+    Start-Sleep -Milliseconds 300
+  }
+  ($seen.GetEnumerator() | ForEach-Object { "$($_.Key) x$($_.Value)" }) -join ', '
   return
 }
 if ($save) {
