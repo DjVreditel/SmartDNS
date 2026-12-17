@@ -2,30 +2,36 @@ import type { Text } from 'shared/helpers/language';
 import type { Action } from 'shared/services/types';
 
 export const QUICK: { id: Action | ''; title: Text }[] = [
-    { id: '', title: ['Без правила', 'No rule'] },
-    { id: 'direct', title: ['Напрямую', 'Directly'] },
-    { id: 'block', title: ['Не открывать', 'Do not open'] },
+    { id: '', title: ['Как обычно', 'As usual'] },
+    { id: 'direct', title: ['Без сервера', 'Without the server'] },
+    { id: 'block', title: ['Запретить', 'Block'] },
 ];
 
 export const ACTIONS: Record<Action, { title: Text; text: Text }> = {
     smart: {
-        title: ['Как решит Smart DNS', 'As Smart DNS decides'],
+        title: ['По списку сервера', 'By the server list'],
         text: [
-            'Сайты из списка сервера через него, остальные напрямую',
-            "Sites on the server's list go through it, the rest directly",
+            'Сайты из списка откроются через сервер, остальные как обычно',
+            'Listed sites open through the server, the rest as usual',
         ],
     },
     server: {
-        title: ['Спросить другой DNS', 'Ask another DNS'],
-        text: ['Адрес сайта даст выбранный сервер или пул', 'The chosen server or pool gives the site address'],
+        title: ['Через другой DNS', 'Through another DNS'],
+        text: [
+            'Например, рабочий DNS или NextDNS. Сайт увидит ваш IP-адрес',
+            'For example, your work DNS or NextDNS. The site sees your IP address',
+        ],
     },
     direct: {
-        title: ['Напрямую', 'Directly'],
-        text: ['Адрес сайта даст DNS Windows', 'Windows DNS gives the site address'],
+        title: ['Без сервера', 'Without the server'],
+        text: [
+            'Как будто Smart DNS не установлен. Сайт увидит ваш IP-адрес',
+            'As if Smart DNS were not installed. The site sees your IP address',
+        ],
     },
     block: {
-        title: ['Не открывать', 'Do not open'],
-        text: ['Как будто такого сайта нет', 'As if the site does not exist'],
+        title: ['Запретить', 'Block'],
+        text: ['Сайт не будет открываться на этом компьютере', 'The site will not open on this computer'],
     },
 };
 

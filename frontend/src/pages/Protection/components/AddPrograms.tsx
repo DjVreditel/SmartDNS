@@ -44,8 +44,8 @@ export default function AddPrograms({ added, presets, onAdd, onClose }: AddProgr
         {
             title: t('Другие запущенные программы', 'Other running programs'),
             hint: t(
-                'Закроется только сам файл .exe, без сайтов и вспомогательных файлов.',
-                'Only the .exe file itself is blocked, without sites and helper files.',
+                'Без интернета останется только сам файл программы. Её сайты в браузере будут открываться.',
+                'Only the program file itself goes offline. Its sites still open in a browser.',
             ),
             items: running.filter(program => !isInside(program, presets)).map(program => ({ program, text: program.path })),
         },
@@ -82,14 +82,14 @@ export default function AddPrograms({ added, presets, onAdd, onClose }: AddProgr
 
     return (
         <Dialog
-            title={t('Кому закрыть интернет', 'What to block')}
+            title={t('Не пускать в интернет без Smart DNS', 'Keep offline without Smart DNS')}
             error={error}
             onSubmit={add}
             onClose={onClose}
             actions={
                 <>
                     <button type="button" className="secondary aside" disabled={busy} onClick={() => run(pick)}>
-                        {t('Выбрать файл', 'Choose a file')}
+                        {t('Найти программу на диске', 'Find a program on the disk')}
                     </button>
                     <button type="submit" className="primary" disabled={busy || !marked.length}>
                         {marked.length ? t(`Добавить: ${marked.length}`, `Add: ${marked.length}`) : t('Добавить', 'Add')}
@@ -134,8 +134,8 @@ export default function AddPrograms({ added, presets, onAdd, onClose }: AddProgr
                 {!shown.length && (
                     <p>
                         {t(
-                            'Не нашлось. Запустите программу и откройте это окно снова или выберите её файл.',
-                            'Nothing found. Start the program and open this window again, or choose its file.',
+                            'Не нашлось. Запустите программу и откройте это окно снова или нажмите «Найти программу на диске».',
+                            'Nothing found. Start the program and open this window again, or click "Find a program on the disk".',
                         )}
                     </p>
                 )}

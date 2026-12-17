@@ -25,7 +25,7 @@ export default function Dialog({ title, error, actions, children, onSubmit, onCl
     }, []);
 
     return (
-        <dialog ref={ref} aria-label={title} onClose={onClose}>
+        <dialog ref={ref} aria-label={title} closedby="any" onClose={onClose}>
             <form onSubmit={submit}>
                 <header>
                     <h2>{title}</h2>

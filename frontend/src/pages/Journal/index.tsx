@@ -3,6 +3,7 @@ import PageHeader from 'shared/components/PageHeader';
 import Segments from 'shared/components/Segments';
 import Toggle from 'shared/components/Toggle';
 import { t } from 'shared/helpers/language';
+import { siteName } from 'shared/helpers/siteName';
 import { exactClock } from 'shared/helpers/text';
 import { usePoll } from 'shared/hooks/usePoll';
 import { backend } from 'shared/services/backend';
@@ -23,9 +24,9 @@ export default function Journal({ fileLog, onRule }: JournalProps) {
 
     const { data: entries = [], refresh } = usePoll(loadJournal, 1500);
 
-    const query = search.trim().toLowerCase();
+    const query = siteName(search) || search.trim().toLowerCase();
     const shown = entries
-        .filter(entry => (filter === 'all' || WAYS[entry.via].group === filter) && searchable(entry).includes(query))
+        .filter(entry => (filter === 'all' || WAYS[entry.via].group === filter) && searchable(entry, detailed).includes(query))
         .toReversed();
 
     const toggleDetails = (on: boolean) => {
@@ -42,8 +43,8 @@ export default function Journal({ fileLog, onRule }: JournalProps) {
         <>
             <PageHeader title={t('Журнал', 'Log')}>
                 {t(
-                    'Какие адреса запрашивал компьютер и как они открылись.',
-                    'Which addresses the computer asked for and how they were opened.',
+                    'Здесь видно, к каким сайтам обращался компьютер и как они открылись. Нажмите на сайт, чтобы проверить его или запретить.',
+                    'This shows which sites the computer contacted and how they opened. Click a site to check or block it.',
                 )}{' '}
                 {fileLog
                     ? t(
@@ -64,7 +65,9 @@ export default function Journal({ fileLog, onRule }: JournalProps) {
                 />
                 <input
                     value={search}
-                    aria-label={t('Найти', 'Find')}
+                    aria-label={
+                        detailed ? t('Найти сайт или программу', 'Find a site or a program') : t('Найти сайт', 'Find a site')
+                    }
                     placeholder={t('Поиск', 'Search')}
                     spellCheck={false}
                     onChange={event => setSearch(event.target.value)}
@@ -73,11 +76,12 @@ export default function Journal({ fileLog, onRule }: JournalProps) {
                     {t('Очистить', 'Clear')}
                 </button>
             </div>
-            <Toggle
-                title={t('Показывать программу, правило и ответ', 'Show the program, rule and answer')}
-                checked={detailed}
-                onChange={toggleDetails}
-            />
+            <Toggle title={t('Показывать подробности', 'Show details')} checked={detailed} onChange={toggleDetails}>
+                {t(
+                    'Какая программа обратилась к сайту, какое правило сработало и что ответил DNS',
+                    'Which program contacted the site, which rule applied and what DNS answered',
+                )}
+            </Toggle>
             <section className={`card journal ${detailed ? 'detailed' : ''}`}>
                 {shown.length === 0 && (
                     <p>
@@ -96,7 +100,10 @@ export default function Journal({ fileLog, onRule }: JournalProps) {
                                 <button
                                     type="button"
                                     className="site"
-                                    title={t('Задать правило', 'Set a rule')}
+                                    title={t(
+                                        'Проверить сайт или задать для него правило',
+                                        'Check the site or set a rule for it',
+                                    )}
                                     onClick={() => onRule(name)}
                                 >
                                     {name}

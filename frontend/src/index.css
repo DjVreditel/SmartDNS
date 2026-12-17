@@ -207,7 +207,13 @@ main {
 
 .actions {
     display: flex;
+    align-items: center;
     gap: 8px;
+}
+
+.actions > small {
+    margin-left: 4px;
+    color: var(--muted);
 }
 
 .primary,
@@ -548,6 +554,13 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
 
 .rail button[aria-current] svg {
     color: var(--accent-text);
+}
+
+.rail h2 {
+    margin: 20px 12px 8px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
 }
 
 .rail .preferences {

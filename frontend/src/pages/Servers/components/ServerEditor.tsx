@@ -51,7 +51,7 @@ export default function ServerEditor({ initial, isNew, usedIn, onSave, onDelete,
                                 {t('Удалить', 'Delete')}
                             </button>
                             <button type="button" className="secondary" disabled={busy} onClick={() => run(copy)}>
-                                {copied ? t('Скопировано', 'Copied') : t('Скопировать штамп', 'Copy the stamp')}
+                                {copied ? t('Скопировано', 'Copied') : t('Скопировать ссылку sdns://', 'Copy the sdns:// link')}
                             </button>
                         </>
                     )}

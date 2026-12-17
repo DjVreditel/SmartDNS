@@ -22,7 +22,7 @@ export default function LinkForm({ onDone, onCancel }: LinkFormProps) {
 
     return (
         <form className="form" onSubmit={submit}>
-            <Field label={t('Ссылка', 'Link')} error={error}>
+            <Field label={t('Вставьте ссылку на сервер', 'Paste the server link')} error={error}>
                 <input
                     autoFocus
                     value={link}

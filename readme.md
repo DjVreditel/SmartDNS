@@ -12,14 +12,14 @@ Connects your computer to your own Smart DNS server and keeps your IP hidden fro
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/main-dark.webp">
-  <img src="docs/main.webp" width="760" alt="Main screen: the server is answering, with the choice of what to do if it fails below">
+  <img src="docs/main.webp" width="760" alt="Main screen: Smart DNS is working, with the choice of what to do if it fails below">
 </picture>
 
 </div>
 
 ## What it does
 
-A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Xbox. All other sites open directly. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
+A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Xbox. All other sites open as usual, without the server. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
 
 It runs as a background service and starts with Windows. The icon next to the clock shows whether the server is answering, and you can pause the program from there. You can turn the icon off: the service keeps working, and you open the window from the Start menu when you need it.
 
@@ -29,17 +29,17 @@ The interface is in English and Russian, with light and dark themes. At first it
 
 | Option | Sites on the list | The rest of the internet |
 | --- | --- | --- |
-| Block the listed sites (default) | blocked | works |
+| Block only the listed sites (default) | blocked | works |
 | Block the whole internet | blocked | blocked, except the home network |
-| Open everything directly | see your IP | works |
+| Block nothing | see your IP | works |
 
 The whole-internet block stays in place after a reboot and if the service itself crashes. If the server hangs, this block takes effect in 8-16 seconds.
 
-### Block only some programs and sites
+### Keep programs and sites offline without Smart DNS
 
 <img src="docs/apps.webp" width="640" alt="Programs and sites that lose internet access while the server is not answering">
 
-On the Protection page you can choose programs and sites that go offline while the server is not answering, even if everything else opens directly. The list has more than 50 ready-made items, such as Claude, ChatGPT, Discord, Steam and Spotify. The ones installed on your computer come first.
+On the Home page you can choose programs and sites that go offline while the server is not answering, even if everything else works. The list has more than 50 ready-made items, such as Claude, ChatGPT, Discord, Steam and Spotify. The ones installed on your computer come first.
 
 <img src="docs/presets.webp" width="640" alt="The list of programs with their icons">
 
@@ -47,7 +47,7 @@ On the Protection page you can choose programs and sites that go offline while t
 - If the program is not installed, only its sites are blocked. Install it later, and it is blocked too within 10 minutes.
 - If your program is not on the list, start it or choose its file. Only that `.exe` is blocked, without sites and helper files.
 
-The block takes effect in about 15 seconds and survives a reboot and a service crash. It is lifted when the server answers, when you pause the program or turn it off. The home network stays available to the programs, and their open connections are cut.
+The block takes effect in about 15 seconds and survives a reboot and a service crash. It is lifted when the server answers. While Smart DNS is paused or off, the block stays. To lift it, take the program off the list or stop Smart DNS completely in the settings. The home network stays available to the programs, and their open connections are cut.
 
 Sites are blocked through DNS, so a page that is already open in the browser can stay connected for a while. The same goes for apps built on WebView2, such as the new WhatsApp and Teams, because they go online through the shared `msedgewebview2.exe`.
 
@@ -79,23 +79,23 @@ Sites are blocked through DNS, so a page that is already open in the browser can
 
 The Sites page shows every address the server routes through itself, with a search. The program checks the list every minute, so a change on the server reaches your computer almost at once.
 
-The list can also be changed from the program: add a site or send it directly, for everyone who uses the server. The server owner has to allow this for your computer in the Telegram panel. By default it is off.
+The list can also be changed from the program: add a site or remove it, so that it opens without the server. The change applies to everyone who uses the server. The server owner has to allow this for your computer in the Telegram panel. By default it is off.
 
 If a site doesn't open, go to Rules, type its address and click "Try to open it". The program shows whether the request went through the server and where it stopped.
 
 ## Rules and DNS servers
 
-A rule sends the chosen sites to another DNS server, opens them directly or blocks them. A rule can:
+A rule sends the chosen sites to another DNS server, opens them without the server or blocks them. A rule can:
 
 - match `example.com` with its subdomains, only `=example.com`, or a mask such as `*.example.*`
 - take its sites from a text list or a hosts file
 - use a specific connection, for example a work VPN, and be skipped while that connection is down
 - require DNSSEC, checked by the server or on your computer
 
-Supported servers: plain DNS, DoH, DoH3, DoT, DoQ, DNSCrypt, anonymized DNSCrypt with relays, and NextDNS. You can paste a `sdns://` stamp or load a public list, measure all its servers and keep the fast ones. Several servers can be joined into a pool.
+Supported servers: plain DNS, DoH, DoH3, DoT, DoQ, DNSCrypt, anonymized DNSCrypt with relays, and NextDNS. You can paste a `sdns://` stamp or load a public list, measure all its servers and keep the fast ones. Several servers can be joined into a group, so if one does not answer, another will. All this is on the Other DNS page.
 
 > [!NOTE]
-> Rules apply to programs that ask Windows for an address, which is nearly all of them. A program that contacts its own DNS server directly bypasses the rules. In every mode except "Open everything directly" such queries on ports 53 and 853 are blocked.
+> Rules apply to programs that ask Windows for an address, which is nearly all of them. A program that contacts its own DNS server directly bypasses the rules. In every mode except "Block nothing" such queries on ports 53 and 853 are blocked.
 
 ## Moving to another computer
 
@@ -106,7 +106,7 @@ Keep the file like a password. Anyone who has it can use your server.
 ## Installation
 
 1. Download `SmartDNS.exe` from the [releases](../../releases/latest) page and run it.
-2. Paste a link like `https://dns.example.com:8443/dns-query/…`. You get it from the server owner or the Smart DNS bot. If you don't have a server, choose NextDNS, another DNS or only your own rules.
+2. Paste a link like `https://dns.example.com:8443/dns-query/…`. You get it from the server owner or the Smart DNS bot. If you don't have a server, choose NextDNS, another DNS or "Continue without a server".
 3. Allow the changes when Windows asks.
 
 You need 64-bit Windows 10 or 11. Your IP is hidden from the listed sites only with your own Smart DNS server. An ordinary DNS service does not hide it.
@@ -121,8 +121,8 @@ Uninstall it like any other program, in Settings under Apps. Your previous DNS s
 - A Windows NRPT rule intercepts the queries. Network adapter settings are not changed.
 - Queries go to the server over DNS over HTTPS.
 - Chrome, Edge, Firefox and some other browsers can ask for addresses on their own. A switch in the settings turns that off with a Windows policy, and the browser then says it is managed by your organization. Uninstalling removes the policy.
-- In a hotel or cafe network with a sign-in page, a button lifts the whole-internet block for up to 10 minutes so you can sign in. Listed sites stay blocked unless you chose "Open everything directly".
-- The Windows firewall (WFP) does the blocking. In every mode except "Open everything directly" it also blocks other DNS servers on ports 53 and 853.
+- In a hotel or cafe network with a sign-in page, a button lifts the whole-internet block for up to 10 minutes so you can sign in. Listed sites stay blocked unless you chose "Block nothing".
+- The Windows firewall (WFP) does the blocking. In every mode except "Block nothing" it also blocks other DNS servers on ports 53 and 853.
 - The server link is stored in `C:\ProgramData\SmartDNS`, and only an administrator can read it.
 - When the window opens, the program asks GitHub whether there is a new version. It installs one only after you click the button, and checks the SHA-256 of the file first.
 - The log is kept in memory. If you turn on the log file, it stays on your computer for 30 days. There is no telemetry.
@@ -157,7 +157,7 @@ bash e2e/life.sh <folder>
 GitHub Actions builds the release. Raise the version in `wails.json` and `main.go`, then push a tag with the same number:
 
 ```bash
-git tag v1.3.1 && git push origin v1.3.1
+git tag v1.3.2 && git push origin v1.3.2
 ```
 
 The icons and the site lists come from open projects: [third-party.md](third-party.md).

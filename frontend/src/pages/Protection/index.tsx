@@ -24,7 +24,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
 
     const { run, busy, error } = useAction(onChanged);
 
-    const { tone, title, text } = describe(state);
+    const { tone, title, text } = describe(state, settings.apps.length > 0);
 
     const names = new Intl.ListFormat(locale()).format(browsers);
 
@@ -83,8 +83,8 @@ export default function Protection({ state, settings, update, onSave, onChanged,
             {state.linked && settings.default.action !== 'smart' && (
                 <Notice kind="warn" title={t('Сайты из списка идут мимо сервера', 'Listed sites bypass your server')}>
                     {t(
-                        'В правиле «Все остальные сайты» выбран другой DNS. Верните в нём «Как решит Smart DNS».',
-                        'The "All other sites" rule uses another DNS. Set it back to "As Smart DNS decides".',
+                        'На странице «Правила» для всех остальных сайтов выбран не ваш сервер. Откройте там «Все остальные сайты» и выберите «По списку сервера».',
+                        'On the Rules page, all other sites do not use your server. Open "All other sites" there and choose "By the server list".',
                     )}
                 </Notice>
             )}
@@ -107,6 +107,24 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     >
                         {t('Пауза на час', 'Pause for an hour')}
                     </button>
+                    <small>
+                        {t(
+                            'На паузе сайты открываются без сервера. Потом Smart DNS включится сам',
+                            'While paused, sites open without the server. Then Smart DNS turns on by itself',
+                        )}
+                    </small>
+                </div>
+            )}
+            {!state.on && (
+                <div className="actions">
+                    <button
+                        type="button"
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => run(() => backend.SetPower(true, 0))}
+                    >
+                        {state.resumeAt ? t('Включить сейчас', 'Turn on now') : t('Включить Smart DNS', 'Turn on Smart DNS')}
+                    </button>
                 </div>
             )}
             {browsers.length > 0 && (
@@ -118,19 +136,21 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     )}
                     action={
                         <button type="button" className="secondary" disabled={busy} onClick={() => run(fixBrowsers)}>
-                            {t('Выключить', 'Turn off')}
+                            {t('Исправить', 'Fix')}
                         </button>
                     }
                 >
                     {t(
-                        'Там включён «Безопасный DNS», запросы идут мимо сервера. Выключите его и перезапустите браузер. В браузере появится надпись, что им управляет организация: так он отмечает системные настройки.',
-                        'Secure DNS is on there, so queries go past the server. Turn it off and restart the browser. The browser will say your organization manages it: that is how it marks system settings.',
+                        'В браузере включён «Безопасный DNS», поэтому сайты из списка открываются мимо вашего сервера. Нажмите «Исправить» и перезапустите браузер. Он напишет, что им управляет организация, так и должно быть.',
+                        'Secure DNS is on in the browser, so listed sites open past your server. Click "Fix" and restart the browser. It will say that your organization manages it. That is expected.',
                     )}
                 </Notice>
             )}
             {(state.linked || state.main) && (
                 <fieldset className="card modes">
-                    <legend>{t('Если сервер не отвечает', "If the server doesn't answer")}</legend>
+                    <legend>
+                        {t('Что делать, если сервер перестанет отвечать', 'What to do if the server stops answering')}
+                    </legend>
                     {(state.linked ? MODES : ALONE_MODES).map(mode => (
                         <label key={mode.id} className="choice">
                             <input
@@ -151,7 +171,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
             {(state.linked || state.main) && (
                 <Programs
                     programs={settings.apps}
-                    closed={state.on && state.health !== 'up'}
+                    closed={!state.on || state.health !== 'up'}
                     onSave={apps => onSave({ ...settings, apps })}
                 />
             )}
@@ -161,7 +181,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     <small>{linkedText(state)}</small>
                 </div>
                 <button type="button" className="secondary" onClick={onRelink}>
-                    {state.linked ? t('Сменить ссылку', 'Change link') : t('Подключить', 'Connect')}
+                    {state.linked ? t('Сменить или отключить', 'Change or disconnect') : t('Подключить', 'Connect')}
                 </button>
             </section>
         </>

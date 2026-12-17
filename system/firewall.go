@@ -219,6 +219,32 @@ func (f *Firewall) setOpen(open bool) error {
 	return nil
 }
 
+func allowSelf() (release func()) {
+	release = func() {}
+	exe, err := os.Executable()
+	if err != nil {
+		return release
+	}
+	app, err := wf.AppID(exe)
+	if err != nil {
+		return release
+	}
+	session, err := wf.New(&wf.Options{Name: Title + " setup", Dynamic: true})
+	if err != nil {
+		return release
+	}
+	for _, f := range families {
+		if f.in {
+			continue
+		}
+		if err := session.AddRule(&wf.Rule{ID: wf.RuleID(guid("setup" + f.name)), Name: Title + ": setup", Layer: f.layer, Sublayer: sublayerID,
+			Weight: 1400, Action: wf.ActionPermit, Conditions: []*wf.Match{is(wf.FieldALEAppID, app)}}); err != nil {
+			slog.Info("setup rule", "err", err)
+		}
+	}
+	return func() { session.Close() }
+}
+
 func (f *Firewall) Clear() error {
 	f.applied = nil
 	return f.Apply(core.Policy{}, nil)

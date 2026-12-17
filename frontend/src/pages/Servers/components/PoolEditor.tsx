@@ -31,7 +31,7 @@ export default function PoolEditor({ initial, isNew, usedIn, servers, onSave, on
 
     return (
         <Dialog
-            title={isNew ? t('Новый пул', 'New pool') : t('Пул', 'Pool')}
+            title={isNew ? t('Новая группа', 'New group') : t('Группа', 'Group')}
             error={error}
             onSubmit={() => finish(() => onSave(pool))}
             onClose={onClose}
@@ -56,8 +56,8 @@ export default function PoolEditor({ initial, isNew, usedIn, servers, onSave, on
         >
             <p>
                 {t(
-                    'Каждый запрос уходит случайному серверу из пула, а если он молчит, то другому. Добавьте ретранслятор к серверам DNSCrypt, и они не узнают ваш IP.',
-                    'Each query goes to a random server from the pool, or to another one when it is silent. Add a relay to DNSCrypt servers and they will not learn your IP.',
+                    'Каждый раз отвечает случайный сервер из группы, а если он молчит, то другой. Добавьте ретранслятор к серверам DNSCrypt, и они не узнают ваш IP-адрес.',
+                    'A random server from the group answers each time, or another one if it is silent. Add a relay to DNSCrypt servers and they will not learn your IP address.',
                 )}
             </p>
             <Field label={t('Название', 'Name')}>
@@ -69,7 +69,7 @@ export default function PoolEditor({ initial, isNew, usedIn, servers, onSave, on
                 />
             </Field>
             <fieldset className="choices">
-                <legend>{t('Что входит в пул', 'What is in the pool')}</legend>
+                <legend>{t('Серверы в группе', 'Servers in the group')}</legend>
                 {servers.map(server => (
                     <Toggle
                         key={server.id}

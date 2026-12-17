@@ -14,4 +14,5 @@ export const details = ({ type, program, rule, server, relay, interface: card, m
         .filter(Boolean)
         .join(' · ');
 
-export const searchable = ({ name, program, rule, server }: Entry) => `${name} ${program} ${rule} ${server}`.toLowerCase();
+export const searchable = (entry: Entry, detailed: boolean) =>
+    (detailed ? `${entry.name} ${details(entry)} ${entry.answers.join(' ')}` : entry.name).toLowerCase();

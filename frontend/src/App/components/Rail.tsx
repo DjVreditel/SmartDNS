@@ -1,15 +1,16 @@
+import { Fragment } from 'react';
 import { Globe, ListTree, ScrollText, Server, Settings, ShieldCheck } from 'lucide-react';
 import type { Preferences } from 'shared/services/types';
 import { t } from 'shared/helpers/language';
 import PreferencesBar from './PreferencesBar';
 
 const PAGES = [
-    { id: 'protection', title: ['Защита', 'Protection'], icon: ShieldCheck },
+    { id: 'protection', title: ['Главная', 'Home'], icon: ShieldCheck },
     { id: 'sites', title: ['Сайты', 'Sites'], icon: Globe },
-    { id: 'rules', title: ['Правила', 'Rules'], icon: ListTree },
-    { id: 'servers', title: ['Серверы', 'Servers'], icon: Server },
     { id: 'journal', title: ['Журнал', 'Log'], icon: ScrollText },
     { id: 'settings', title: ['Настройки', 'Settings'], icon: Settings },
+    { id: 'rules', title: ['Правила', 'Rules'], icon: ListTree },
+    { id: 'servers', title: ['Другие DNS', 'Other DNS'], icon: Server },
 ] as const;
 
 export type PageId = (typeof PAGES)[number]['id'];
@@ -28,10 +29,13 @@ export default function Rail({ page, version, linked, preferences, onPreferences
         <nav className="rail" aria-label={t('Разделы', 'Sections')}>
             <div className="brand">Smart DNS</div>
             {PAGES.filter(({ id }) => linked || id !== 'sites').map(({ id, title, icon: Icon }) => (
-                <button key={id} type="button" aria-current={id === page ? 'page' : undefined} onClick={() => onSelect(id)}>
-                    <Icon size={18} strokeWidth={1.5} />
-                    {t(title[0], title[1])}
-                </button>
+                <Fragment key={id}>
+                    {id === 'rules' && <h2>{t('Для опытных', 'Advanced')}</h2>}
+                    <button type="button" aria-current={id === page ? 'page' : undefined} onClick={() => onSelect(id)}>
+                        <Icon size={18} strokeWidth={1.5} />
+                        {t(title[0], title[1])}
+                    </button>
+                </Fragment>
             ))}
             <PreferencesBar value={preferences} onChange={onPreferences} />
             <small>{t(`Версия ${version}`, `Version ${version}`)}</small>

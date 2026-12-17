@@ -40,10 +40,10 @@ export default function Servers({ settings, onSave }: ServersProps) {
 
     return (
         <>
-            <PageHeader title={t('Серверы DNS', 'DNS servers')}>
+            <PageHeader title={t('Другие DNS', 'Other DNS')}>
                 {t(
-                    'Запасные и особые DNS: для рабочих сайтов, отдельных правил или вместо DNS Windows.',
-                    'Extra DNS servers: for work sites, separate rules or instead of Windows DNS.',
+                    'Обычно этот раздел не нужен. Добавьте сюда, например, рабочий DNS или NextDNS и выберите его в правиле для нужных сайтов. Если сделать другой DNS основным, через него пойдут все сайты без своего правила, и сервер Smart DNS перестанет их открывать.',
+                    'Most people do not need this page. Add your work DNS or NextDNS here and choose it in a rule for the sites you want. If you make another DNS the main one, it handles every site without its own rule, and the Smart DNS server stops opening them.',
                 )}
             </PageHeader>
             {error && <Notice kind="bad">{error}</Notice>}
@@ -54,7 +54,7 @@ export default function Servers({ settings, onSave }: ServersProps) {
                 </button>
                 <button type="button" className="secondary" onClick={() => setImporting(true)}>
                     <Globe size={16} strokeWidth={1.5} />
-                    {t('Найти в интернете', 'Find on the web')}
+                    {t('Выбрать из списка', 'Choose from a list')}
                 </button>
                 {servers.length > 1 && (
                     <button
@@ -63,7 +63,7 @@ export default function Servers({ settings, onSave }: ServersProps) {
                         disabled={left > 0}
                         onClick={() => measure(servers.map(item => ({ key: item.id, server: item })))}
                     >
-                        {t('Проверить все', 'Check all')}
+                        {t('Проверить скорость всех', 'Check the speed of all')}
                     </button>
                 )}
             </div>
@@ -95,7 +95,7 @@ export default function Servers({ settings, onSave }: ServersProps) {
                                     className="link"
                                     onClick={() => measure([{ key: item.id, server: item }])}
                                 >
-                                    {t('Проверить', 'Check')}
+                                    {t('Проверить скорость', 'Check the speed')}
                                 </button>
                             </li>
                         ))}
@@ -104,7 +104,7 @@ export default function Servers({ settings, onSave }: ServersProps) {
             )}
             <section className="card list">
                 <header>
-                    <h2>{t('Пулы', 'Pools')}</h2>
+                    <h2>{t('Группы серверов', 'Server groups')}</h2>
                     <button
                         type="button"
                         className="secondary"
@@ -112,14 +112,14 @@ export default function Servers({ settings, onSave }: ServersProps) {
                         onClick={() => setPool({ id: crypto.randomUUID(), name: '', servers: [] })}
                     >
                         <Plus size={16} strokeWidth={1.5} />
-                        {t('Собрать пул', 'Make a pool')}
+                        {t('Создать группу', 'Create a group')}
                     </button>
                 </header>
                 {pools.length === 0 && (
                     <p>
                         {t(
-                            'Несколько серверов под одним именем: если один молчит, ответит другой. Здесь же прячут свой IP от сервера DNSCrypt за ретранслятором.',
-                            'Several servers under one name: when one is silent, another answers. A pool can also hide your IP from a DNSCrypt server behind a relay.',
+                            'Объедините несколько серверов: если один не ответит, ответит другой. Ретранслятор в группе скроет ваш IP-адрес от сервера DNSCrypt.',
+                            'Join several servers: if one does not answer, another will. A relay in the group hides your IP address from a DNSCrypt server.',
                         )}
                     </p>
                 )}

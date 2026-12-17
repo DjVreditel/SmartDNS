@@ -66,12 +66,12 @@ export default function WebImport({ onAdd, onClose }: WebImportProps) {
         <>
             <button type="button" className="link back" onClick={onClose}>
                 <ArrowLeft size={16} strokeWidth={1.5} />
-                {t('Серверы', 'Servers')}
+                {t('Другие DNS', 'Other DNS')}
             </button>
-            <PageHeader title={t('Серверы из интернета', 'Servers from the web')}>
+            <PageHeader title={t('Готовый список серверов', 'Public list of servers')}>
                 {t(
-                    'Загрузите открытый список, проверьте, какие серверы отвечают быстрее, и добавьте нужные себе.',
-                    'Load a public list, check which servers answer faster and add the ones you need.',
+                    'Нажмите «Загрузить», проверьте, какие серверы отвечают быстрее, отметьте нужные и добавьте их себе.',
+                    'Click "Load", check which servers answer faster, mark the ones you need and add them.',
                 )}
             </PageHeader>
             <form
@@ -101,10 +101,10 @@ export default function WebImport({ onAdd, onClose }: WebImportProps) {
             {rows.length > 0 && (
                 <>
                     <div className="pair">
-                        <Field label={t('Проверочный сайт', 'Test site')}>
+                        <Field label={t('На каком сайте проверять', 'Site to test with')}>
                             <input value={domain} spellCheck={false} onChange={event => setDomain(event.target.value)} />
                         </Field>
-                        <Field label={t('Серверов одновременно', 'Servers at a time')}>
+                        <Field label={t('Сколько проверять сразу', 'How many to check at once')}>
                             <Select value={parallel} options={PARALLEL.map(id => ({ id, title: id }))} onChange={setParallel} />
                         </Field>
                     </div>

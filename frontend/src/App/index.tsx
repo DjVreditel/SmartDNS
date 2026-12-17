@@ -15,6 +15,7 @@ import { useSettings } from 'shared/hooks/useSettings';
 import { useUpdate } from 'shared/hooks/useUpdate';
 import { backend } from 'shared/services/backend';
 import type { Preferences } from 'shared/services/types';
+import PageBoundary from './components/PageBoundary';
 import PreferencesBar from './components/PreferencesBar';
 import Rail, { type PageId } from './components/Rail';
 
@@ -72,52 +73,54 @@ export default function App({ initial }: { initial: Preferences }) {
             />
             <main>
                 <div key={page} className="page">
-                    {state.locked && (
-                        <Notice
-                            kind="info"
-                            title={t(
-                                'Менять настройки может только администратор',
-                                'Only an administrator can change the settings',
-                            )}
-                            action={
-                                <button
-                                    type="button"
-                                    className="secondary"
-                                    onClick={() => backend.ReopenAsAdmin().catch(() => undefined)}
-                                >
-                                    {t('Открыть от его имени', 'Open as administrator')}
-                                </button>
-                            }
-                        />
-                    )}
-                    {settings && page === 'protection' && (
-                        <Protection
-                            state={state}
-                            settings={settings}
-                            update={update}
-                            onSave={save}
-                            onChanged={refresh}
-                            onRelink={() => setRelink(true)}
-                        />
-                    )}
-                    {state.linked && page === 'sites' && <Sites locked={state.locked} onSite={openRule} />}
-                    {settings && page === 'rules' && (
-                        <Rules key={site} state={state} settings={settings} initial={site} onSave={save} />
-                    )}
-                    {settings && page === 'servers' && <Servers settings={settings} onSave={save} />}
-                    {settings && page === 'journal' && <Journal fileLog={settings.fileLog !== 'off'} onRule={openRule} />}
-                    {settings && page === 'settings' && (
-                        <Settings
-                            state={state}
-                            settings={settings}
-                            preferences={preferences}
-                            version={version}
-                            update={update}
-                            onPreferences={change}
-                            onSave={save}
-                            onChanged={refresh}
-                        />
-                    )}
+                    <PageBoundary>
+                        {state.locked && (
+                            <Notice
+                                kind="info"
+                                title={t(
+                                    'Менять настройки может только администратор',
+                                    'Only an administrator can change the settings',
+                                )}
+                                action={
+                                    <button
+                                        type="button"
+                                        className="secondary"
+                                        onClick={() => backend.ReopenAsAdmin().catch(() => undefined)}
+                                    >
+                                        {t('Открыть от его имени', 'Open as administrator')}
+                                    </button>
+                                }
+                            />
+                        )}
+                        {settings && page === 'protection' && (
+                            <Protection
+                                state={state}
+                                settings={settings}
+                                update={update}
+                                onSave={save}
+                                onChanged={refresh}
+                                onRelink={() => setRelink(true)}
+                            />
+                        )}
+                        {state.linked && page === 'sites' && <Sites locked={state.locked} onSite={openRule} />}
+                        {settings && page === 'rules' && (
+                            <Rules key={site} state={state} settings={settings} initial={site} onSave={save} />
+                        )}
+                        {settings && page === 'servers' && <Servers settings={settings} onSave={save} />}
+                        {settings && page === 'journal' && <Journal fileLog={settings.fileLog !== 'off'} onRule={openRule} />}
+                        {settings && page === 'settings' && (
+                            <Settings
+                                state={state}
+                                settings={settings}
+                                preferences={preferences}
+                                version={version}
+                                update={update}
+                                onPreferences={change}
+                                onSave={save}
+                                onChanged={refresh}
+                            />
+                        )}
+                    </PageBoundary>
                 </div>
             </main>
         </div>

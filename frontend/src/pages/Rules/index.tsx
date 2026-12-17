@@ -67,8 +67,8 @@ export default function Rules({ state, settings, initial, onSave }: RulesProps) 
         <>
             <PageHeader title={t('Правила', 'Rules')}>
                 {t(
-                    'У любого сайта может быть свой путь: другой DNS, отдельное подключение или запрет. Срабатывает первое подходящее правило сверху.',
-                    'Any site can have its own route: another DNS, a separate connection or a block. The first matching rule from the top applies.',
+                    'Здесь можно проверить, как открывается сайт, запретить его или открывать по-своему. Обычно менять ничего не нужно.',
+                    'Check how a site opens, block it or open it your own way. Usually you do not need to change anything.',
                 )}
             </PageHeader>
             <form className="check" onSubmit={submit}>
@@ -97,12 +97,20 @@ export default function Rules({ state, settings, initial, onSave }: RulesProps) 
             )}
             <section className="card list">
                 <header>
-                    <h2>{t('Порядок правил', 'Rule order')}</h2>
+                    <h2>{t('Ваши правила', 'Your rules')}</h2>
                     <button type="button" className="secondary" onClick={() => setEdited(newRule('direct'))}>
                         <Plus size={16} strokeWidth={1.5} />
-                        {t('Добавить', 'Add')}
+                        {t('Добавить правило', 'Add a rule')}
                     </button>
                 </header>
+                {rules.length > 1 && (
+                    <p>
+                        {t(
+                            'Если сайту подходят несколько правил, сработает то, что выше.',
+                            'If several rules match a site, the higher one applies.',
+                        )}
+                    </p>
+                )}
                 <ul>
                     {rules.map((rule, index) => (
                         <li key={rule.id} className={rule.off ? 'off' : undefined}>
@@ -149,14 +157,14 @@ export default function Rules({ state, settings, initial, onSave }: RulesProps) 
                 </ul>
             </section>
             <Toggle
-                title={t('Пропускать правила отключённых сетей', 'Skip rules of disconnected networks')}
+                title={t('Не применять правило, если его сеть отключена', 'Skip a rule when its network is disconnected')}
                 checked={settings.skipDown}
                 disabled={busy}
                 onChange={skipDown => run(() => save({ skipDown }))}
             >
                 {t(
-                    'Если подключение из правила не работает, сработает следующее. Без этой настройки сайт не откроется',
-                    "If the rule's connection is down, the next rule applies. Without this setting the site does not open",
+                    'Например, рабочий VPN выключен. Тогда сработает следующее правило. Если не отмечать, сайт не откроется, пока сеть не подключится',
+                    'For example, your work VPN is off. Then the next rule applies. If you leave this unticked, the site does not open until the network is back',
                 )}
             </Toggle>
             {edited && (

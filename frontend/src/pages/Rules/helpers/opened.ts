@@ -7,10 +7,10 @@ const BROKEN: Record<Exclude<Opened['stage'], ''>, Text> = {
         'The internet is blocked now because the server is not answering.',
     ],
     dns: [
-        'Адрес сайта не получен: такого сайта нет, он запрещён правилом или сервер не отвечает.',
-        'No address for this site: it does not exist, a rule blocks it or the server is not answering.',
+        'Сайт не нашёлся: такого адреса нет, он запрещён правилом или сервер не отвечает.',
+        'The site was not found: it does not exist, a rule blocks it or the server is not answering.',
     ],
-    connect: ['Адрес получен, но сайт по нему не отвечает.', 'The address is known, but nothing answers there.'],
+    connect: ['Сайт нашёлся, но не отвечает.', 'The site was found but does not answer.'],
     tls: [
         'Соединение обрывается до загрузки сайта, или у сайта неверный сертификат.',
         'The connection breaks before the site loads, or the site has a wrong certificate.',
@@ -20,7 +20,7 @@ const BROKEN: Record<Exclude<Opened['stage'], ''>, Text> = {
 
 export function openedText({ stage, status, viaServer, ms }: Opened): { kind: 'good' | 'warn' | 'bad'; text: string } {
     if (stage) return { kind: 'bad', text: t(...BROKEN[stage]) };
-    const path = viaServer ? t('через сервер', 'through the server') : t('напрямую', 'directly');
+    const path = viaServer ? t('через сервер', 'through the server') : t('без сервера', 'without the server');
     if (status === 403 || status === 451)
         return {
             kind: 'warn',

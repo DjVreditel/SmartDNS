@@ -125,7 +125,7 @@ func (k *keeper) apply() {
 		k.listen()
 	}
 	p := k.engine.Policy()
-	capture := p.Active && k.listener != ""
+	capture := p.Capture && k.listener != ""
 	if p.Healthy {
 		k.engine.SetSealed(false)
 		if p != k.last {

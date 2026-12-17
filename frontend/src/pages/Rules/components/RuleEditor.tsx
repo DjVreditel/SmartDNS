@@ -76,7 +76,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
         if (dnssec === 'off') return undefined;
         return unmarked
             ? t('У этого сервера не отмечена поддержка DNSSEC', 'This server is not marked as supporting DNSSEC')
-            : t('Подписаны немногие сайты, включайте только для них', 'Few sites are signed, turn this on only for them');
+            : t('Подпись есть у немногих сайтов, включайте только для них', 'Few sites are signed, turn this on only for them');
     };
 
     useEffect(() => {
@@ -120,8 +120,8 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
                     <Field
                         label={t('Сайты, по одному на строке', 'Sites, one per line')}
                         hint={t(
-                            'example.com действует и на поддомены, =example.com только на сам сайт. Маски: * и ?',
-                            'example.com also covers subdomains, =example.com only the site itself. Masks: * and ?',
+                            'Правило действует и на вложенные адреса вроде mail.example.com. Чтобы только на сам сайт, напишите =example.com. Можно использовать * и ?',
+                            'A rule also covers nested addresses such as mail.example.com. For the site alone, type =example.com. You can use * and ?',
                         )}
                     >
                         <textarea
@@ -134,7 +134,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
                     </Field>
                     <div className="measure">
                         <button type="button" className="secondary" onClick={() => run(pick)}>
-                            {t('Взять из файла', 'Load from a file')}
+                            {t('Взять сайты из файла', 'Load sites from a file')}
                         </button>
                         {rule.file && (
                             <>
@@ -148,7 +148,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
                 </>
             )}
             <fieldset className="choices">
-                <legend>{t('Что делать', 'What to do')}</legend>
+                <legend>{t('Как открывать эти сайты', 'How to open these sites')}</legend>
                 {actions.map(id => (
                     <label key={id} className="choice">
                         <input type="radio" name="action" checked={id === rule.action} onChange={() => set({ action: id })} />
@@ -161,11 +161,11 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
             </fieldset>
             {rule.action === 'server' && (
                 <Field
-                    label={t('Сервер или пул', 'Server or pool')}
+                    label={t('Какой DNS', 'Which DNS')}
                     hint={
                         servers.length
                             ? undefined
-                            : t('Сначала добавьте сервер на странице «Серверы»', 'First add a server on the Servers page')
+                            : t('Сначала добавьте сервер на странице «Другие DNS»', 'First add a server on the Other DNS page')
                     }
                 >
                     <Select value={server} options={servers} disabled={!servers.length} onChange={id => set({ server: id })} />
@@ -174,16 +174,16 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
             {asks && (
                 <>
                     <Field
-                        label={t('Сетевое подключение', 'Network connection')}
+                        label={t('Через какую сеть', 'Through which network')}
                         hint={t(
-                            'Запрос уйдёт только через него, например через VPN',
-                            'The query leaves only through it, for example through a VPN',
+                            'Меняйте, только если адрес сайта знает лишь DNS внутри этой сети, например рабочего VPN',
+                            'Change this only if just the DNS inside that network, such as your work VPN, knows the site',
                         )}
                     >
                         <Select
                             value={rule.interface}
                             options={[
-                                { id: '', title: t('Любое', 'Any') },
+                                { id: '', title: t('Любую', 'Any') },
                                 ...(rule.interface && !known ? [{ id: rule.interface, title: rule.interface }] : []),
                                 ...adapters.map(({ name, about, up }) => ({
                                     id: name,
@@ -193,7 +193,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
                             onChange={name => set({ interface: name })}
                         />
                     </Field>
-                    <Field label={t('Подписи DNSSEC', 'DNSSEC signatures')} hint={dnssecHint()}>
+                    <Field label={t('Проверка подписи DNSSEC', 'DNSSEC signature check')} hint={dnssecHint()}>
                         <Select
                             value={dnssec}
                             options={DNSSEC.map(({ id, title: name }) => ({ id, title: t(name[0], name[1]) }))}

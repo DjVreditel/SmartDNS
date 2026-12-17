@@ -10,26 +10,26 @@ interface ModeText {
 export const MODES: ModeText[] = [
     {
         id: 'protect',
-        title: ['Закрыть сайты из списка', 'Block the listed sites'],
+        title: ['Закрыть только сайты из списка (подходит большинству)', 'Block only the listed sites (right for most people)'],
         text: [
-            'Они не откроются и не увидят ваш IP. Остальной интернет работает',
-            "They won't open and won't see your IP. The rest of the internet works",
+            'Они не откроются, пока сервер не ответит, и не увидят ваш IP-адрес. Всё остальное работает',
+            "They won't open until the server answers and won't see your IP address. Everything else works",
         ],
     },
     {
         id: 'lock',
         title: ['Закрыть весь интернет', 'Block the whole internet'],
         text: [
-            'Останется только домашняя сеть: принтер, NAS, роутер',
-            'Only the home network stays available: printer, NAS, router',
+            'Ни один сайт не откроется, пока сервер не ответит. Домашняя сеть останется: принтер, NAS, роутер',
+            'No site opens until the server answers. The home network stays: printer, NAS, router',
         ],
     },
     {
         id: 'normal',
-        title: ['Открывать всё напрямую', 'Open everything directly'],
+        title: ['Ничего не закрывать', 'Block nothing'],
         text: [
-            'Интернет не прервётся, но сайты из списка увидят ваш IP',
-            'The internet keeps working, but the listed sites will see your IP',
+            'Все сайты откроются без сервера, но сайты из списка увидят ваш IP-адрес',
+            'All sites open without the server, but the listed sites will see your IP address',
         ],
     },
 ];
@@ -44,8 +44,8 @@ export const ALONE_MODES: ModeText[] = [
         id: 'lock',
         title: ['Закрыть весь интернет', 'Block the whole internet'],
         text: [
-            'Останется только домашняя сеть: принтер, NAS, роутер',
-            'Only the home network stays available: printer, NAS, router',
+            'Ни один сайт не откроется, пока сервер не ответит. Домашняя сеть останется: принтер, NAS, роутер',
+            'No site opens until the server answers. The home network stays: printer, NAS, router',
         ],
     },
     {

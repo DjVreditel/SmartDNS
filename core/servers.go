@@ -165,7 +165,7 @@ var stampProtocols = map[dnsstamps.StampProtoType]Protocol{
 }
 
 func FromStamp(text string) (s Server, err error) {
-	bad := errors.New("Это не штамп sdns://")
+	bad := errors.New("Это не похоже на ссылку sdns://")
 	defer func() {
 		if recover() != nil {
 			s, err = Server{}, bad
@@ -198,7 +198,7 @@ func FromStamp(text string) (s Server, err error) {
 	if !ok {
 		return s, bad
 	}
-	s = Server{Protocol: protocol, DNSSEC: stamp.Props&dnsstamps.ServerInformalPropertyDNSSEC != 0}
+	s = Server{Protocol: protocol, DNSSEC: stamp.Props&dnsstamps.ServerInformalPropertyDNSSEC != 0, Hashes: []string{}}
 	host, port, err := splitAddress(stamp.ServerAddrStr, s.defaultPort())
 	if err != nil && strings.HasPrefix(stamp.ServerAddrStr, ":") {
 		port, err = stamp.ServerAddrStr[1:], nil

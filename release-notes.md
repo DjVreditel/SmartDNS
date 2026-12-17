@@ -1,5 +1,16 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.3.2:
+
+- chosen programs and sites now stay offline when Smart DNS is paused or turned off too. Before, pausing let them out with your real IP
+- fixed: the window went blank when you turned on "Show the program, rule and answer" in the log
+- fixed: changing the link said the server was not answering when the program was started from outside its install folder, for example by the setup wizard
+- fixed: adding a site failed if the server froze for a moment, and then the "Add" button disappeared. Now the program keeps trying for up to 40 seconds and tells you how it ended
+- log search looks at the site name. With "Show details" on, it searches programs and rules too
+- dialogs close when you click outside them
+- the text on every screen is rewritten in plain words: each setting says what it does and what happens next. "Open everything directly" is now called "Block nothing", and the pages most people never need are moved under "Advanced"
+- a button to turn Smart DNS back on appears while it is paused or off
+
 New in 1.3.1:
 
 - fixed: in the "Open everything directly" mode, a program you chose by its `.exe` file could reach a listed site with your real IP for 10-20 seconds, until the program noticed that the server was silent
@@ -21,6 +32,17 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.3.2:
+
+- выбранные программы и сайты теперь остаются без интернета и на паузе, и когда Smart DNS выключен. Раньше на паузе они выходили в сеть с вашим настоящим IP
+- исправлено: окно становилось белым, если в журнале включить «Показывать программу, правило и ответ»
+- исправлено: при смене ссылки программа писала, что сервер не отвечает, если её запустили не из папки установки, например из мастера
+- исправлено: сайт не добавлялся, если сервер ненадолго зависал, а потом пропадала кнопка «Добавить». Теперь программа повторяет попытки до 40 секунд и сообщает, чем всё закончилось
+- поиск в журнале ищет по имени сайта, а при включённых подробностях ещё по программам и правилам
+- окна закрываются нажатием мимо них
+- тексты на всех экранах написаны простыми словами: у каждой настройки сказано, что она делает и что будет дальше. «Открывать всё напрямую» теперь называется «Ничего не закрывать», а разделы, которые обычно не нужны, переехали под заголовок «Для опытных»
+- на паузе и при выключенном Smart DNS появляется кнопка, чтобы включить его обратно
 
 Что нового в 1.3.1:
 

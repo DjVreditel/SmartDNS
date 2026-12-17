@@ -9,8 +9,8 @@ const WITHOUT_SERVER: Record<Mode, Text> = {
         'If the server stops answering, the whole internet will be blocked.',
     ],
     normal: [
-        'Если сервер перестанет отвечать, сайт откроется напрямую и увидит ваш IP.',
-        'If the server stops answering, the site will open directly and see your IP.',
+        'Если сервер перестанет отвечать, сайт откроется без него и увидит ваш IP-адрес.',
+        'If the server stops answering, the site will open without it and see your IP address.',
     ],
 };
 
@@ -18,18 +18,19 @@ export function explain({ name, listed, ruleName, rule, known }: Verdict, { mode
     const source = ruleName
         ? t(`Подходит правило «${rule.name || ruleName}»`, `The rule "${rule.name || ruleName}" applies`)
         : t('Своего правила у сайта нет', 'The site has no rule of its own');
-    if (rule.action === 'block') return t(`${source}: он не открывается.`, `${source}: it does not open.`);
+    if (rule.action === 'block')
+        return t(`${source}: он запрещён и не открывается.`, `${source}: it is blocked and does not open.`);
     if (rule.action === 'server') {
         const server = nameOf(settings, rule.server);
         return t(
-            `${source}: адрес даёт «${server}», сайт открывается напрямую и видит ваш IP.`,
-            `${source}: "${server}" gives the address, the site opens directly and sees your IP.`,
+            `${source}: сайт открывается через DNS «${server}» и видит ваш IP-адрес.`,
+            `${source}: the site opens through the "${server}" DNS and sees your IP address.`,
         );
     }
     if (rule.action === 'direct' || !linked)
         return t(
-            `${source}: адрес даёт DNS Windows, сайт открывается напрямую и видит ваш IP.`,
-            `${source}: Windows DNS gives the address, the site opens directly and sees your IP.`,
+            `${source}: сайт открывается без сервера и видит ваш IP-адрес.`,
+            `${source}: the site opens without the server and sees your IP address.`,
         );
     if (!known)
         return t(
@@ -38,15 +39,15 @@ export function explain({ name, listed, ruleName, rule, known }: Verdict, { mode
         );
     if (!listed)
         return t(
-            'Сайта нет в списке сервера, он открывается напрямую и видит ваш IP.',
-            "The site is not on the server's list. It opens directly and sees your IP.",
+            'Сайта нет в списке сервера. Он открывается как обычно и видит ваш IP-адрес.',
+            "The site is not on the server's list. It opens as usual and sees your IP address.",
         );
     const reason =
         listed === name
             ? t('Сайт есть в списке сервера', "The site is on the server's list")
             : t(`В списке сервера есть ${listed}`, `The server's list contains ${listed}`);
     return t(
-        `${reason}, поэтому он открывается через сервер и не видит ваш IP. ${t(...WITHOUT_SERVER[mode])}`,
-        `${reason}, so it opens through the server and doesn't see your IP. ${t(...WITHOUT_SERVER[mode])}`,
+        `${reason}, поэтому он открывается через сервер и не видит ваш IP-адрес. ${t(...WITHOUT_SERVER[mode])}`,
+        `${reason}, so it opens through the server and doesn't see your IP address. ${t(...WITHOUT_SERVER[mode])}`,
     );
 }

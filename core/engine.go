@@ -312,11 +312,15 @@ func (e *Engine) SetProblem(text string) {
 	e.mu.Unlock()
 }
 
-func (e *Engine) active() bool {
-	return e.cfg.On && e.resumeAt.IsZero() && (e.up != nil || e.cfg.Standalone)
+func (e *Engine) linked() bool { return e.up != nil || e.cfg.Standalone }
+
+func (e *Engine) active() bool { return e.cfg.On && e.resumeAt.IsZero() && e.linked() }
+
+func (e *Engine) holding() bool {
+	return !e.active() && e.linked() && len(e.cfg.Settings.Apps) > 0
 }
 
-func (e *Engine) keeps(name string) bool { return e.active() && e.kept.match(name) != "" }
+func (e *Engine) keeps(name string) bool { return e.linked() && e.kept.match(name) != "" }
 
 func (e *Engine) SetSealed(sealed bool) {
 	e.mu.Lock()
@@ -330,6 +334,7 @@ func (e *Engine) exposed() bool {
 
 type Policy struct {
 	Active   bool
+	Capture  bool
 	Mode     Mode
 	Healthy  bool
 	ServerIP string
@@ -339,7 +344,10 @@ type Policy struct {
 func (e *Engine) Policy() Policy {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	return Policy{Active: e.active(), Mode: e.mode(), Healthy: e.health == Up, ServerIP: e.address(), List: e.listRevision}
+	if e.holding() {
+		return Policy{Active: true, Capture: len(e.cfg.Settings.presetSites()) > 0, Mode: Normal, ServerIP: e.address(), List: e.listRevision}
+	}
+	return Policy{Active: e.active(), Capture: e.active(), Mode: e.mode(), Healthy: e.health == Up, ServerIP: e.address(), List: e.listRevision}
 }
 
 func (e *Engine) address() string {
@@ -565,7 +573,11 @@ func (e *Engine) route(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 	e.mu.RLock()
 	rule, match := e.pick(name)
 	ownHost := e.up != nil && name == e.link.Host
-	closed := !ownHost && e.health != Up && e.keeps(name)
+	active := e.active()
+	if !active {
+		rule, match = Rule{Action: Direct}, ""
+	}
+	closed := !ownHost && (!active || e.health != Up) && e.keeps(name)
 	e.mu.RUnlock()
 	event.Match = match
 	if match != "" {

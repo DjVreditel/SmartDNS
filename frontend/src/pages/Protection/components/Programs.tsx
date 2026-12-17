@@ -30,21 +30,21 @@ export default function Programs({ programs, closed, onSave }: ProgramsProps) {
     return (
         <section className="card list">
             <header>
-                <h2>{t('Закрыть интернет программам и сайтам', 'Block programs and sites')}</h2>
+                <h2>{t('Не пускать в интернет без Smart DNS', 'Keep offline without Smart DNS')}</h2>
                 <button type="button" className="secondary" onClick={() => setAdding(true)}>
                     <Plus size={16} strokeWidth={1.5} />
-                    {t('Добавить', 'Add')}
+                    {t('Выбрать', 'Choose')}
                 </button>
             </header>
             <p>
                 {closed && programs.length > 0
                     ? t(
-                          'Сервер не отвечает, поэтому всё из этого списка сейчас без интернета. Он вернётся вместе с сервером.',
-                          'The server is not answering, so everything on this list is blocked now. It goes back online with the server.',
+                          'Сейчас всё из этого списка без интернета. Он вернётся сам, когда Smart DNS включён и сервер отвечает.',
+                          'Everything on this list is offline now. It comes back by itself when Smart DNS is on and the server answers.',
                       )
                     : t(
-                          'Например, Claude или Steam. Когда сервер не отвечает, они остаются без интернета, что бы вы ни выбрали выше. Домашняя сеть программам доступна.',
-                          "For example, Claude or Steam. When the server doesn't answer, they can't go online, whatever is selected above. Programs can still use the home network.",
+                          'Выберите программы и сайты, например Claude или Steam. Если сервер не отвечает, а также на паузе и при выключенном Smart DNS, интернета у них не будет. На остальные программы это не влияет.',
+                          'Choose programs and sites, for example Claude or Steam. They go offline when the server does not answer and while Smart DNS is paused or off. Other programs are not affected.',
                       )}
             </p>
             {error && (
@@ -68,7 +68,10 @@ export default function Programs({ programs, closed, onSave }: ProgramsProps) {
                                 className="icon-button"
                                 disabled={busy}
                                 aria-label={t(`Убрать ${program.name}`, `Remove ${program.name}`)}
-                                title={t('Убрать', 'Remove')}
+                                title={t(
+                                    'Убрать из списка: сможет работать и без Smart DNS',
+                                    'Remove from the list: it can then work without Smart DNS',
+                                )}
                                 onClick={() => remove(program)}
                             >
                                 <X size={18} strokeWidth={1.5} />

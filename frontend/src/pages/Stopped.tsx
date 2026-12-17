@@ -9,10 +9,10 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
 
     return (
         <div className="page">
-            <PageHeader title={t('Служба Smart DNS не запущена', 'The Smart DNS service is not running')}>
+            <PageHeader title={t('Smart DNS остановлен', 'Smart DNS is stopped')}>
                 {t(
-                    'Пока она не работает, сайты могут не открываться: запросы некому отправить на сервер.',
-                    'While it is stopped, sites may not open because nothing sends queries to the server.',
+                    'Если сайты не открываются, нажмите одну из кнопок ниже.',
+                    'If sites do not open, click one of the buttons below.',
                 )}
             </PageHeader>
             {error && <Notice kind="bad">{error}</Notice>}
@@ -23,7 +23,7 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
                     disabled={busy}
                     onClick={() => run(() => backend.StartService())}
                 >
-                    {t('Запустить', 'Start')}
+                    {t('Запустить Smart DNS', 'Start Smart DNS')}
                 </button>
                 <button
                     type="button"
@@ -31,13 +31,13 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
                     disabled={busy}
                     onClick={() => run(() => backend.StopService())}
                 >
-                    {t('Вернуть обычный интернет', 'Restore normal internet')}
+                    {t('Пользоваться интернетом без него', 'Use the internet without it')}
                 </button>
             </div>
             <p className="footnote">
                 {t(
-                    'Вторая кнопка вернёт прежние настройки DNS и снимет все запреты. Smart DNS включится снова, когда вы нажмёте «Запустить» или перезагрузите компьютер.',
-                    'The second button brings your previous DNS settings back and removes all blocks. Smart DNS turns on again when you click "Start" or restart the computer.',
+                    'Вторая кнопка снимет все запреты, и интернет станет таким, как до установки. Smart DNS включится снова, когда вы нажмёте «Запустить Smart DNS» или перезагрузите компьютер.',
+                    'The second button removes all blocks, and the internet works as it did before the installation. Smart DNS turns on again when you click "Start Smart DNS" or restart the computer.',
                 )}
             </p>
         </div>

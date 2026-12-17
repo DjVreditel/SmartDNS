@@ -49,8 +49,8 @@ export default function Settings({
         <>
             <PageHeader title={t('Настройки', 'Settings')}>
                 {t(
-                    'Окно можно закрыть: защита, правила и серверы работают в службе Windows и без него.',
-                    'You can close the window: protection, rules and servers run in a Windows service without it.',
+                    'Это окно можно закрыть, Smart DNS продолжит работать в фоне.',
+                    'You can close this window, Smart DNS keeps working in the background.',
                 )}
             </PageHeader>
             {error && <Notice kind="bad">{error}</Notice>}
@@ -61,7 +61,10 @@ export default function Settings({
                     disabled={busy || !options}
                     onChange={on => run(() => backend.SetAutostart(on))}
                 >
-                    {t('Служба работает ещё до входа в систему', 'The service works even before you sign in')}
+                    {t(
+                        'Если выключить, после перезагрузки Smart DNS придётся запускать из этого окна',
+                        'If you turn this off, start Smart DNS from this window after each restart',
+                    )}
                 </Toggle>
                 <Toggle
                     title={t('Значок возле часов', 'Icon next to the clock')}
@@ -69,19 +72,19 @@ export default function Settings({
                     onChange={visible => onPreferences({ hideTray: !visible })}
                 >
                     {t(
-                        'Без значка всё работает, но уведомлений о сбоях сервера не будет',
-                        'Everything works without it, but there are no notifications about server failures',
+                        'Через него удобно ставить паузу. Если скрыть значок, Smart DNS продолжит работать, но не предупредит, что сервер перестал отвечать',
+                        'It is a quick way to pause. If you hide it, Smart DNS keeps working but will not warn you when the server stops answering',
                     )}
                 </Toggle>
                 <Toggle
-                    title={t('Выключать «Безопасный DNS» в браузерах', 'Turn off secure DNS in browsers')}
+                    title={t('Не давать браузерам обходить Smart DNS', 'Keep browsers from bypassing Smart DNS')}
                     checked={options?.browsers ?? false}
                     disabled={busy || !options}
                     onChange={on => run(() => backend.SetBrowsers(on))}
                 >
                     {t(
-                        'С ним браузер спрашивает адреса мимо сервера. Действует на Chrome, Edge, Яндекс Браузер, Brave, Vivaldi и Firefox',
-                        'With it a browser asks for addresses past the server. Works for Chrome, Edge, Yandex Browser, Brave, Vivaldi and Firefox',
+                        'Выключает в них «Безопасный DNS». Действует в Chrome, Edge, Яндекс Браузере, Brave, Vivaldi и Firefox. Браузер напишет, что им управляет организация, так и должно быть',
+                        'Turns off their secure DNS. Works in Chrome, Edge, Yandex Browser, Brave, Vivaldi and Firefox. The browser will say that your organization manages it, that is expected',
                     )}
                 </Toggle>
                 <Toggle
@@ -91,16 +94,19 @@ export default function Settings({
                     onChange={on => run(() => backend.SetAdminOnly(on))}
                 >
                     {t(
-                        'Остальные увидят состояние и журнал, но ничего не переключат',
-                        'Others see the status and the log but cannot switch anything',
+                        'Другие пользователи этого компьютера увидят состояние и журнал, но не смогут ничего изменить',
+                        'Other users of this computer see the status and the log but cannot change anything',
                     )}
                 </Toggle>
             </section>
             <section className="card stack">
-                <h2>{t('Журнал в файле', 'Log file')}</h2>
+                <h2>{t('Сохранять журнал на диск', 'Save the log to disk')}</h2>
                 <Field
-                    label={t('Что записывать', 'What to write')}
-                    hint={t('Файл за каждый день, хранится 30 дней', 'One file a day, kept for 30 days')}
+                    label={t('Что сохранять', 'What to save')}
+                    hint={t(
+                        'Пригодится, если нужно разобраться в неполадке. Файлы хранятся 30 дней',
+                        'Useful for looking into a problem. Files are kept for 30 days',
+                    )}
                 >
                     <Select
                         value={settings.fileLog}
@@ -126,7 +132,7 @@ export default function Settings({
                     <strong>{t(`Версия ${version}`, `Version ${version}`)}</strong>
                     <small role="status">
                         {update.found && t(`Можно обновить до ${update.found}`, `You can update to ${update.found}`)}
-                        {update.found === '' && t('Новее пока нет', 'There is nothing newer yet')}
+                        {update.found === '' && t('У вас последняя версия', 'You have the latest version')}
                         {update.found === undefined && t('Новые версии выходят на GitHub', 'New versions come out on GitHub')}
                     </small>
                 </div>
@@ -136,16 +142,16 @@ export default function Settings({
                     disabled={update.busy}
                     onClick={update.found ? update.install : update.check}
                 >
-                    {update.found ? t('Обновить', 'Update') : t('Проверить', 'Check')}
+                    {update.found ? t('Обновить', 'Update') : t('Проверить обновления', 'Check for updates')}
                 </button>
             </section>
             <section className="card server">
                 <div>
-                    <strong>{t('Остановить службу', 'Stop the service')}</strong>
+                    <strong>{t('Полностью остановить Smart DNS', 'Stop Smart DNS completely')}</strong>
                     <small>
                         {t(
-                            'Прежние настройки DNS вернутся, правила и запреты перестанут действовать',
-                            'Your previous DNS settings come back, rules and blocks stop working',
+                            'Интернет станет таким, как до установки, все запреты снимутся. Программы из списка «Не пускать в интернет без Smart DNS» тоже выйдут в сеть. Запустить снова можно из этого окна',
+                            'The internet works as it did before the installation, all blocks are lifted. Programs on the "Keep offline without Smart DNS" list go online too. You can start it again from this window',
                         )}
                     </small>
                 </div>

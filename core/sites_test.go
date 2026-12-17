@@ -2,7 +2,10 @@ package core
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -10,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/miekg/dns"
 )
 
 type siteServer struct {
@@ -17,6 +22,8 @@ type siteServer struct {
 	rules        []SiteRule
 	allowed      bool
 	missing      bool
+	busy         atomic.Int32
+	stale        atomic.Bool
 	full, same   atomic.Int32
 	changed      time.Time
 	sent         []string
@@ -24,6 +31,10 @@ type siteServer struct {
 
 func (s *siteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/routes/") {
+		if s.stale.Load() {
+			http.Error(w, "", http.StatusBadGateway)
+			return
+		}
 		if r.Header.Get("If-Modified-Since") == "" {
 			s.full.Add(1)
 		} else {
@@ -31,6 +42,10 @@ func (s *siteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/plain")
 		http.ServeContent(w, r, "", s.changed, strings.NewReader(strings.Join(append(slices.Clone(s.auto), s.listed...), "\n")))
+		return
+	}
+	if s.busy.Add(-1) >= 0 {
+		http.Error(w, "", http.StatusBadGateway)
 		return
 	}
 	if s.missing {
@@ -119,6 +134,44 @@ func TestSitesAreChangedOnTheServer(t *testing.T) {
 	want := []string{"add mine.example", "add both.example", "reset mine.example", "reset both.example", "del both.example", "del auto.example"}
 	if !slices.Equal(s.sent, want) || !slices.Contains(now.Rules, SiteRule{"auto.example", kindNever}) {
 		t.Fatal(s.sent, now)
+	}
+}
+
+func TestSiteIsAddedWhenTheServerStumbles(t *testing.T) {
+	defer func(was time.Duration) { retryPause = was }(retryPause)
+	retryPause = time.Millisecond
+	s := &siteServer{auto: []string{"auto.example", "deep.auto.example"}, allowed: true}
+	e := siteWorld(t, s)
+	e.refreshRoutes(t.Context())
+	s.busy.Store(3)
+	s.stale.Store(true)
+	if now, err := e.ChangeSite(t.Context(), "mine.example", siteAdd); err != nil || !now.CanEdit {
+		t.Fatal(now, err)
+	}
+	if names := e.Sites().Names; !slices.Contains(names, "mine.example") {
+		t.Fatal(names)
+	}
+	if _, err := e.ChangeSite(t.Context(), "auto.example", siteRemove); err != nil {
+		t.Fatal(err)
+	}
+	if names := e.Sites().Names; !slices.Equal(names, []string{"mine.example"}) {
+		t.Fatal(names)
+	}
+}
+
+func TestLinkIsCheckedWithoutDNS(t *testing.T) {
+	w := newWorld(t, Protect)
+	port := w.server.URL[strings.LastIndex(w.server.URL, ":")+1:]
+	link := Link{Host: "example.com", Port: port, Token: token}
+	pool := x509.NewCertPool()
+	pool.AddCert(w.server.Certificate())
+	broken := func(context.Context, *dns.Msg) (*dns.Msg, error) { return nil, errors.New("blocked") }
+	ip, err := CheckLink(t.Context(), link, "127.0.0.1", broken, &tls.Config{RootCAs: pool})
+	if err != nil || ip != "127.0.0.1" {
+		t.Fatal(ip, err)
+	}
+	if _, err := CheckLink(t.Context(), link, "", broken, nil); err == nil {
+		t.Fatal("a server without an address was accepted")
 	}
 }
 

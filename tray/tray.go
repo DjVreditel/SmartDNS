@@ -24,15 +24,15 @@ type look struct{ icon, text string }
 func describe(s core.State, err error) look {
 	switch {
 	case err != nil:
-		return look{"down", prefs.T("Служба не запущена", "The service is not running")}
+		return look{"down", prefs.T("Smart DNS остановлен", "Smart DNS is stopped")}
 	case s.Health == core.Unlinked:
 		return look{"off", prefs.T("Не подключено к серверу", "Not connected to a server")}
 	case s.ResumeAt > 0:
-		return look{"off", prefs.T("Пауза до ", "Paused until ") + time.UnixMilli(s.ResumeAt).Format("15:04")}
+		return look{"off", prefs.T("На паузе до ", "Paused until ") + time.UnixMilli(s.ResumeAt).Format("15:04")}
 	case !s.On:
-		return look{"off", prefs.T("Выключено", "Off")}
+		return look{"off", prefs.T("Smart DNS выключен", "Smart DNS is off")}
 	case s.Health == core.Up:
-		return look{"on", prefs.T("Сервер отвечает", "The server is answering")}
+		return look{"on", prefs.T("Smart DNS работает", "Smart DNS is working")}
 	case s.Health == core.Connecting:
 		return look{"wait", prefs.T("Подключаюсь к серверу", "Connecting to the server")}
 	case s.Health == core.Offline:
@@ -48,9 +48,9 @@ func describe(s core.State, err error) look {
 func consequence(mode core.Mode) string {
 	switch mode {
 	case core.Normal:
-		return prefs.T("Сайты открываются напрямую, ваш IP виден", "Sites open directly, your IP is visible")
+		return prefs.T("Сайты открываются без сервера и видят ваш IP-адрес", "Sites open without the server and see your IP address")
 	case core.Lock:
-		return prefs.T("Интернет закрыт, пока сервер не вернётся", "The internet is blocked until the server is back")
+		return prefs.T("Интернет закрыт, пока сервер не ответит", "The internet is blocked until the server answers")
 	}
 	return prefs.T("Сайты из списка закрыты, остальные работают", "Listed sites are blocked, the rest work")
 }
@@ -100,11 +100,11 @@ func ready() {
 		}
 		if now := current.Language; now != language {
 			language = now
-			show.SetTitle(prefs.T("Открыть", "Open"))
+			show.SetTitle(prefs.T("Открыть Smart DNS", "Open Smart DNS"))
 			quarter.SetTitle(prefs.T("Пауза на 15 минут", "Pause for 15 minutes"))
 			hour.SetTitle(prefs.T("Пауза на час", "Pause for an hour"))
-			resume.SetTitle(prefs.T("Включить", "Turn on"))
-			quit.SetTitle(prefs.T("Убрать значок", "Remove the icon"))
+			resume.SetTitle(prefs.T("Включить Smart DNS", "Turn on Smart DNS"))
+			quit.SetTitle(prefs.T("Скрыть значок, Smart DNS продолжит работать", "Hide the icon, Smart DNS keeps working"))
 		}
 		var s system.State
 		err := system.Call("/state", system.Command{}, &s)

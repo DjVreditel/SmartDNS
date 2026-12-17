@@ -19,7 +19,7 @@ export default function Route({ tone, state: { on, mode, host, linked, main } }:
               : t('закрыты', 'blocked');
     const others =
         reachable || (tone === 'bad' && mode !== 'lock')
-            ? t('остальные сайты напрямую', 'all other sites directly')
+            ? t('остальные сайты как обычно', 'all other sites as usual')
             : t('остальные сайты закрыты', 'all other sites blocked');
 
     return (

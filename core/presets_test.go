@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/miekg/dns"
 )
@@ -54,9 +55,31 @@ func TestPresetSitesCloseWithTheServer(t *testing.T) {
 			t.Fatal("another site is closed", code)
 		}
 	}
-	w.engine.SetPower(false, 0)
+	w.broken.Store(false)
+	w.engine.probe(t.Context())
+	for _, pause := range []time.Duration{0, time.Minute} {
+		w.engine.SetPower(false, pause)
+		if code := ask("claude.ai."); code != dns.RcodeServerFailure {
+			t.Fatal("open while the program is off", code)
+		}
+		for _, name := range []string{"listed.example", "ads.example", "other.example"} {
+			if ip := w.ask(t, name); ip != "203.0.113.9" {
+				t.Fatal("not direct while the program is off", name, ip)
+			}
+		}
+		if p := w.engine.Policy(); !p.Active || !p.Capture || p.Healthy || p.Mode != Normal {
+			t.Fatalf("%+v", p)
+		}
+	}
+	w.engine.SetPower(true, 0)
 	if code := ask("claude.ai."); code != dns.RcodeSuccess {
-		t.Fatal("closed while the program is off", code)
+		t.Fatal("closed after the pause", code)
+	}
+	next.Apps = []App{{Name: "Chat", Path: `C:\Apps\chat.exe`}}
+	w.engine.SetSettings(next)
+	w.engine.SetPower(false, 0)
+	if p := w.engine.Policy(); !p.Active || p.Capture {
+		t.Fatalf("%+v", p)
 	}
 	next.Apps = []App{{Preset: "unknown"}}
 	if w.engine.SetSettings(next) == nil {

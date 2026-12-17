@@ -56,12 +56,12 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
 
     return (
         <section className="card stack">
-            <h2>{t('Копия настроек', 'Settings backup')}</h2>
+            <h2>{t('Сохранить или перенести настройки', 'Save or move your settings')}</h2>
             <p>
                 {linked
                     ? t(
                           'В файле будет всё: ссылка на сервер, серверы DNS, правила, списки и программы. Храните его как пароль: по ссылке из файла можно пользоваться вашим сервером.',
-                          'The file holds everything: the server link, DNS servers, rules, lists and programs. Keep it like a password: the link inside gives access to your server.',
+                          'The file holds everything: the server link, DNS servers, rules, lists and programs. Store it like a password: anyone with the link inside can use your server.',
                       )
                     : t(
                           'В файле будет всё: серверы DNS, правила, списки и программы. Его можно открыть на новом компьютере.',
@@ -83,7 +83,7 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
                     {t('Загрузить из файла', 'Load from a file')}
                 </button>
                 <button type="button" className="secondary danger" disabled={busy} onClick={() => setResetting(true)}>
-                    {t('Сбросить', 'Reset')}
+                    {t('Сбросить настройки', 'Reset the settings')}
                 </button>
             </div>
             {picked && (
@@ -100,8 +100,8 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
                 >
                     <p>
                         {t(
-                            `Они заменят нынешние. В файле серверов: ${picked.servers}, правил: ${picked.rules}.`,
-                            `They replace the current ones. Servers in the file: ${picked.servers}, rules: ${picked.rules}.`,
+                            `Вместо нынешних настроек будут настройки из файла. Других DNS в нём: ${picked.servers}, правил: ${picked.rules}.`,
+                            `The settings from the file replace your current ones. Other DNS servers in it: ${picked.servers}, rules: ${picked.rules}.`,
                         )}
                     </p>
                     {picked.host && <p>{t(`Подключение к ${picked.host}`, `Connection to ${picked.host}`)}</p>}
@@ -121,8 +121,8 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
                 >
                     <p>
                         {t(
-                            'Серверы DNS, пулы, правила, списки и выбранные программы удалятся. Связь с сервером Smart DNS останется.',
-                            'DNS servers, pools, rules, lists and chosen programs are deleted. The Smart DNS connection stays.',
+                            'Удалятся ваши правила, другие DNS и список программ, которых не пускать в интернет без Smart DNS. Подключение к серверу Smart DNS останется. Отменить сброс нельзя.',
+                            'Your rules, other DNS servers and the list of programs kept offline without Smart DNS are deleted. The Smart DNS server stays connected. You cannot undo this.',
                         )}
                     </p>
                 </Dialog>

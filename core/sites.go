@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -21,6 +23,8 @@ const (
 	kindVia    = "via"
 	kindNever  = "never"
 )
+
+var retryPause = 2 * time.Second
 
 var (
 	errNoServer   = errors.New("Компьютер не подключён к серверу Smart DNS")
@@ -136,11 +140,43 @@ func (e *Engine) hasRoute(name string) bool {
 }
 
 func (e *Engine) sendSite(ctx context.Context, name, action string) (Editing, error) {
-	now, err := e.up.sites(ctx, map[string]any{"action": action, "domains": []string{name}})
-	if err == nil {
-		e.refreshRoutes(ctx)
+	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
+	defer cancel()
+	var now Editing
+	var err error
+	for {
+		now, err = e.up.sites(ctx, map[string]any{"action": action, "domains": []string{name}})
+		if !errors.Is(err, errNotReached) {
+			break
+		}
+		e.up.close()
+		select {
+		case <-ctx.Done():
+			return now, err
+		case <-time.After(retryPause):
+		}
+	}
+	if err == nil && !e.refreshRoutes(ctx) && !e.refreshRoutes(ctx) {
+		e.patchRoutes(name, action)
 	}
 	return now, err
+}
+
+func (e *Engine) patchRoutes(name, action string) {
+	if action == siteReset {
+		return
+	}
+	e.mu.Lock()
+	e.routes = maps.Clone(e.routes)
+	if action == siteAdd && e.routes != nil {
+		e.routes[name] = struct{}{}
+	}
+	if action == siteDel {
+		maps.DeleteFunc(e.routes, func(listed string, _ struct{}) bool { return listed == name || strings.HasSuffix(listed, "."+name) })
+	}
+	e.listRevision++
+	e.mu.Unlock()
+	e.onChange()
 }
 
 func (u *upstream) sites(ctx context.Context, change any) (Editing, error) {
@@ -150,7 +186,7 @@ func (u *upstream) sites(ctx context.Context, change any) (Editing, error) {
 		method = http.MethodPost
 		body, _ = json.Marshal(change)
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, u.link.sites(), bytes.NewReader(body))
 	if err != nil {
@@ -172,6 +208,8 @@ func (u *upstream) sites(ctx context.Context, change any) (Editing, error) {
 		return now, errNoEditing
 	case http.StatusForbidden:
 		return now, errNotAllowed
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return now, errNotReached
 	default:
 		return now, errNotChanged
 	}

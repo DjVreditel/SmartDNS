@@ -10,14 +10,17 @@ export interface Look {
 
 const WITHOUT_SERVER: Record<Mode, Text> = {
     protect: [
-        'Сайты из списка закрыты, чтобы не показать им ваш IP. Остальные работают',
-        "Listed sites are blocked so they don't see your IP. The rest work",
+        'Сайты из списка временно закрыты, чтобы они не увидели ваш IP-адрес. Остальные работают. Делать ничего не нужно: Smart DNS подключится сам',
+        "Listed sites are blocked for now so they don't see your IP address. The rest work. You don't have to do anything: Smart DNS will reconnect by itself",
     ],
     lock: [
-        'Интернет закрыт до возвращения сервера. Домашняя сеть работает',
-        'The internet is blocked until the server is back. The home network works',
+        'Весь интернет закрыт, пока сервер не ответит: так выбрано в настройке ниже. Домашняя сеть работает',
+        'The whole internet is blocked until the server answers: the setting below says so. The home network works',
     ],
-    normal: ['Всё открывается напрямую, сайты из списка видят ваш IP', 'Everything opens directly, listed sites see your IP'],
+    normal: [
+        'Интернет работает без сервера, и сайты из списка видят ваш IP-адрес. Smart DNS подключится сам',
+        'The internet works without the server, and listed sites see your IP address. Smart DNS will reconnect by itself',
+    ],
 };
 
 const WITHOUT_DNS: Record<Mode, Text> = {
@@ -40,41 +43,51 @@ const alone = ({ health, main, mode }: State): Look => {
         return {
             tone: 'good',
             title: t(`${main} отвечает`, `${main} is answering`),
-            text: t(
-                'Он даёт адреса всех сайтов, кроме указанных в правилах',
-                'It gives addresses of all sites except those in the rules',
-            ),
+            text: t('Отвечает за все сайты, кроме указанных в правилах', 'It handles all sites except those in the rules'),
         };
     return { tone: 'bad', title: t(`${main} не отвечает`, `${main} is not answering`), text: t(...WITHOUT_DNS[mode]) };
 };
 
-export function describe(state: State): Look {
+export function describe(state: State, hasClosed: boolean): Look {
     const { health, on, resumeAt, passUntil, mode, linked } = state;
     if (resumeAt) {
         return {
             tone: 'off',
-            title: t(`Пауза до ${clock(resumeAt)}`, `Paused until ${clock(resumeAt)}`),
-            text: t(
-                'Пока всё открывается напрямую. Потом защита включится сама',
-                'Everything opens directly for now. Protection will turn back on by itself',
-            ),
+            title: t(`Smart DNS на паузе до ${clock(resumeAt)}`, `Smart DNS is paused until ${clock(resumeAt)}`),
+            text: hasClosed
+                ? t(
+                      'Программы и сайты, которые вы выбрали ниже, сейчас без интернета. Остальные сайты открываются без сервера и видят ваш IP-адрес. Потом Smart DNS включится сам',
+                      'Programs and sites you chose below are offline now. Other sites open without the server and see your IP address. Smart DNS will turn back on by itself',
+                  )
+                : t(
+                      'Все сайты открываются без сервера и видят ваш IP-адрес. Потом Smart DNS включится сам',
+                      'All sites open without the server and see your IP address. Smart DNS will turn back on by itself',
+                  ),
         };
     }
     if (!on)
         return {
             tone: 'off',
-            title: t('Выключено', 'Off'),
-            text: t('Всё открывается напрямую, сайты видят ваш IP', 'Everything opens directly, sites see your IP'),
+            title: t('Smart DNS выключен', 'Smart DNS is off'),
+            text: hasClosed
+                ? t(
+                      'Программы и сайты, которые вы выбрали ниже, сейчас без интернета. Остальные сайты открываются без сервера и видят ваш IP-адрес',
+                      'Programs and sites you chose below are offline now. Other sites open without the server and see your IP address',
+                  )
+                : t(
+                      'Все сайты открываются без сервера и видят ваш IP-адрес',
+                      'All sites open without the server and see your IP address',
+                  ),
         };
     if (!linked && health !== 'offline' && health !== 'connecting' && health !== 'portal') return alone(state);
     switch (health) {
         case 'up':
             return {
                 tone: 'good',
-                title: t('Сервер отвечает', 'The server is answering'),
+                title: t('Smart DNS работает', 'Smart DNS is working'),
                 text: t(
-                    'Сайты из списка идут через него, остальные напрямую',
-                    'Listed sites go through it, the rest open directly',
+                    'Сайты со страницы «Сайты» открываются через ваш сервер и не видят ваш IP-адрес. Остальные открываются как обычно',
+                    'Sites on the Sites page open through your server and do not see your IP address. The rest open as usual',
                 ),
             };
         case 'connecting':
@@ -88,8 +101,8 @@ export function describe(state: State): Look {
                 tone: 'wait',
                 title: t('Нет интернета', 'No internet'),
                 text: t(
-                    'Проверьте Wi-Fi или кабель. Подключусь, когда сеть появится',
-                    'Check your Wi-Fi or cable. The program will connect when the network is back',
+                    'Проверьте Wi-Fi или кабель. Когда сеть появится, Smart DNS подключится сам',
+                    'Check your Wi-Fi or cable. Smart DNS will connect by itself when the network is back',
                 ),
             };
         case 'portal':
@@ -111,8 +124,8 @@ export function describe(state: State): Look {
                 tone: 'bad',
                 title: t('Сервер закрыл доступ', 'The server closed access'),
                 text: t(
-                    `Ссылка больше не действует. ${t(...WITHOUT_SERVER[mode])}`,
-                    `The link no longer works. ${t(...WITHOUT_SERVER[mode])}`,
+                    `Ссылка больше не действует. Попросите новую у владельца и нажмите внизу «Сменить или отключить». ${t(...WITHOUT_SERVER[mode])}`,
+                    `The link no longer works. Ask the owner for a new one and click "Change or disconnect" below. ${t(...WITHOUT_SERVER[mode])}`,
                 ),
             };
         default:
@@ -127,11 +140,11 @@ export function describe(state: State): Look {
 export const linkedText = ({ linked, routeCount }: State) => {
     if (!linked)
         return t(
-            'Через него открываются сайты из списка, которые не видят ваш IP',
-            'Listed sites open through it and do not see your IP',
+            'Сейчас не подключён. Через него открываются сайты, которым не нужно видеть ваш IP-адрес',
+            'Not connected now. It opens sites that should not see your IP address',
         );
     return routeCount
-        ? t(`В списке сервера ${sitesCount(routeCount)}`, `${sitesCount(routeCount)} on the server's list`)
+        ? t(`Ваш сервер, в его списке ${sitesCount(routeCount)}`, `Your server, ${sitesCount(routeCount)} on its list`)
         : t(
               'Список сайтов пока не загружен. Без ответа сервера закроются все сайты',
               'The site list has not loaded yet. If the server stops answering, all sites will be blocked',

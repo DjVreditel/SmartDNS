@@ -25,7 +25,7 @@ import (
 	"github.com/miekg/dns"
 )
 
-const token = "e2e-token-e2e-token-e2e"
+var tokens = []string{"e2e-token-e2e-token-e2e", "e2e-other-e2e-other-e2e"}
 
 var (
 	listed  = []string{"example.org", "icanhazip.com"}
@@ -56,6 +56,13 @@ func give(q *dns.Msg, ip string) *dns.Msg {
 func sites(w http.ResponseWriter, r *http.Request) {
 	if present("old-server") {
 		http.NotFound(w, r)
+		return
+	}
+	if present("slow") {
+		time.Sleep(8 * time.Second)
+	}
+	if present("frozen") {
+		http.Error(w, "", http.StatusBadGateway)
 		return
 	}
 	lock.Lock()
@@ -121,12 +128,27 @@ func certificate(ip, name string) tls.Certificate {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}
 }
 
+func known(serve http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !slices.Contains(tokens, r.PathValue("token")) {
+			http.NotFound(w, r)
+			return
+		}
+		serve(w, r)
+	}
+}
+
 func main() {
 	ip := os.Args[1]
 	name := strings.ReplaceAll(ip, ".", "-") + ".nip.io"
 	config := &tls.Config{Certificates: []tls.Certificate{certificate(ip, name)}}
+	resolv, err := dns.ClientConfigFromFile("/etc/resolv.conf")
+	if err != nil {
+		log.Fatal(err)
+	}
+	ask := net.JoinHostPort(resolv.Servers[0], resolv.Port)
 	mux := http.NewServeMux()
-	mux.HandleFunc("/routes/"+token, func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/routes/{token}", known(func(w http.ResponseWriter, r *http.Request) {
 		lock.Lock()
 		defer lock.Unlock()
 		if present("grow") && !slices.Contains(listed, "example.edu") {
@@ -134,8 +156,8 @@ func main() {
 		}
 		w.Header().Set("Content-Type", "text/plain")
 		http.ServeContent(w, r, "", changed, strings.NewReader(strings.Join(listed, "\n")))
-	})
-	mux.HandleFunc("/sites/"+token, sites)
+	}))
+	mux.HandleFunc("/sites/{token}", known(sites))
 	mux.HandleFunc("/releases/latest", func(w http.ResponseWriter, r *http.Request) {
 		version, _ := os.ReadFile("/out/release/version")
 		http.Redirect(w, r, "/releases/tag/v"+strings.TrimSpace(string(version)), http.StatusFound)
@@ -143,7 +165,7 @@ func main() {
 	mux.HandleFunc("/releases/download/", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "/out/release/"+path.Base(r.URL.Path))
 	})
-	mux.HandleFunc("/dns-query/"+token, func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/dns-query/{token}", known(func(w http.ResponseWriter, r *http.Request) {
 		if present("revoked") {
 			http.Error(w, "", http.StatusForbidden)
 			return
@@ -162,19 +184,19 @@ func main() {
 		a := new(dns.Msg).SetReply(q)
 		if onList(asked) {
 			a = give(q, ip)
-		} else if real, _, err := new(dns.Client).Exchange(q, "1.1.1.1:53"); err == nil {
+		} else if real, _, err := new(dns.Client).Exchange(q, ask); err == nil {
 			a = real
 		}
 		data, _ := a.Pack()
 		w.Header().Set("Content-Type", "application/dns-message")
 		w.Write(data)
-	})
+	}))
 	proxy := &http.Server{Addr: ":443", TLSConfig: config, Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "via smart dns") })}
 	go proxy.ListenAndServeTLS("", "")
 	plain := dns.HandlerFunc(func(w dns.ResponseWriter, q *dns.Msg) {
 		if present("portal") {
 			w.WriteMsg(give(q, ip))
-		} else if real, _, err := new(dns.Client).Exchange(q, "1.1.1.1:53"); err == nil {
+		} else if real, _, err := new(dns.Client).Exchange(q, ask); err == nil {
 			w.WriteMsg(real)
 		}
 	})
@@ -186,6 +208,8 @@ func main() {
 		}
 		fmt.Fprint(w, "<h1>Hotel Wi-Fi</h1>")
 	}))
-	fmt.Printf("https://%s:8443/dns-query/%s\n", name, token)
+	for _, token := range tokens {
+		fmt.Printf("https://%s:8443/dns-query/%s\n", name, token)
+	}
 	log.Fatal((&http.Server{Addr: ":8443", TLSConfig: config, Handler: mux}).ListenAndServeTLS("", ""))
 }

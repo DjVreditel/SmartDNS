@@ -80,7 +80,7 @@ func (j *journal) add(event Event) {
 			continue
 		}
 		entry.Count, entry.Type, entry.Program = old.Count+1, joined(old.Type, event.Type), old.Program
-		entry.Answers = slices.Concat(old.Answers, slices.DeleteFunc(slices.Clone(event.Answers), func(a string) bool { return slices.Contains(old.Answers, a) }))
+		entry.Answers = append(append([]string{}, old.Answers...), slices.DeleteFunc(slices.Clone(event.Answers), func(a string) bool { return slices.Contains(old.Answers, a) })...)
 		j.entries = append(j.entries[:i:i], j.entries[i+1:]...)
 		break
 	}

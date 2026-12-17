@@ -168,14 +168,14 @@ func (s Settings) Check() error {
 	}
 	for _, p := range s.Pools {
 		if strings.TrimSpace(p.Name) == "" {
-			return errors.New("Назовите пул")
+			return errors.New("Назовите группу")
 		}
 		servers, relays := s.members(p)
 		if len(servers)+len(relays) != len(p.Servers) {
 			return errors.New("Настройки повреждены")
 		}
 		if len(relays) > 0 && slices.ContainsFunc(servers, func(x Server) bool { return x.Protocol != DNSCrypt }) {
-			return errors.New("В пуле с ретранслятором могут быть только серверы DNSCrypt")
+			return errors.New("В группе с ретранслятором могут быть только серверы DNSCrypt")
 		}
 	}
 	for _, r := range append(slices.Clone(s.Rules), s.Default) {
@@ -226,7 +226,7 @@ func (s Settings) checkRule(r Rule) error {
 	}
 	if p, ok := s.pool(r.Server); ok {
 		if servers, _ := s.members(p); len(servers) == 0 {
-			return errors.New("В пуле нет ни одного сервера DNS")
+			return errors.New("В группе нет ни одного сервера DNS")
 		}
 		return nil
 	}
@@ -235,7 +235,7 @@ func (s Settings) checkRule(r Rule) error {
 		return errors.New("Выберите сервер для правила")
 	}
 	if one.Protocol == Relay {
-		return errors.New("Ретранслятор работает только в пуле вместе с сервером DNSCrypt")
+		return errors.New("Ретранслятор работает только в группе вместе с сервером DNSCrypt")
 	}
 	return nil
 }

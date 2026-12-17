@@ -16,7 +16,7 @@ import (
 	"github.com/miekg/dns"
 )
 
-var errNotReached = errors.New("Сервер не ответил")
+var errNotReached = errors.New("Сервер не ответил. Попробуйте ещё раз")
 
 var ErrRevoked = errors.New("Сервер не принял эту ссылку. Попросите новую у владельца")
 
@@ -159,11 +159,22 @@ func (u *upstream) fetchRoutes(ctx context.Context, stamp string) (text, next st
 
 func (u *upstream) close() { u.http.CloseIdleConnections() }
 
-func CheckLink(ctx context.Context, link Link, direct Ask) (string, error) {
-	ip := link.Host
-	u := newUpstream(link, direct, func() string { return "" }, func(s string) { ip = s }, nil)
+func CheckLink(ctx context.Context, link Link, known string, direct Ask, tlsConfig *tls.Config) (string, error) {
+	ip := known
+	u := newUpstream(link, direct, func() string { return ip }, func(s string) { ip = s }, tlsConfig)
 	defer u.close()
-	_, err := u.ask(ctx, new(dns.Msg).SetQuestion("example.com.", dns.TypeA))
+	if _, err := netip.ParseAddr(link.Host); err == nil {
+		ip = link.Host
+	} else if ip == "" {
+		ip, _ = u.lookup(ctx)
+	}
+	var err error
+	for range 3 {
+		_, err = u.ask(ctx, new(dns.Msg).SetQuestion("example.com.", dns.TypeA))
+		if err == nil || errors.Is(err, ErrRevoked) || ctx.Err() != nil {
+			break
+		}
+	}
 	if err != nil && !errors.Is(err, ErrRevoked) {
 		err = fmt.Errorf("Сервер не ответил. Проверьте интернет и ссылку: %w", err)
 	}

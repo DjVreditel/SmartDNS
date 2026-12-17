@@ -202,7 +202,7 @@ func Open(s Server, relay *Server, path Path) (Upstream, error) {
 	case DNSCrypt:
 		return openCrypt(t, s, relay)
 	}
-	return nil, errors.New("Ретранслятор работает только в пуле вместе с сервером DNSCrypt")
+	return nil, errors.New("Ретранслятор работает только в группе вместе с сервером DNSCrypt")
 }
 
 type plain struct{ *target }

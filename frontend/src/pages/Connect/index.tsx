@@ -42,20 +42,20 @@ export default function Connect({ relinking, linked, onDone, onClose }: ConnectP
             <PageHeader
                 title={
                     relinking
-                        ? t('Ссылка на сервер Smart DNS', 'Smart DNS server link')
+                        ? t('Сменить или отключить сервер', 'Change or disconnect the server')
                         : t('Подключите этот компьютер', 'Connect this computer')
                 }
             >
                 {t(
-                    'Ссылку даёт бот Smart DNS: откройте в нём своё устройство, найдите раздел Windows и скопируйте адрес DoH. Если сервер не ваш, попросите ссылку у владельца.',
-                    'The Smart DNS bot gives you the link: open your device there, find the Windows section and copy the DoH address. If the server is not yours, ask its owner for a link.',
+                    'Ссылка лежит в панели бота Smart DNS: откройте своё подключение, включите «Программа для Windows» и скопируйте ссылку. Если сервер не ваш, попросите её у владельца.',
+                    'The link is in the Smart DNS bot panel: open your connection, turn on «Программа для Windows» (Windows program) and copy the link. If the server is not yours, ask its owner.',
                 )}
             </PageHeader>
             <LinkForm onDone={finish} onCancel={relinking ? onClose : undefined} />
             {error && <Notice kind="bad">{error}</Notice>}
             {!relinking && (
                 <section className="card list ways">
-                    <h2>{t('Без ссылки', 'Without a link')}</h2>
+                    <h2>{t('Если ссылки нет', 'If you have no link')}</h2>
                     <ul>
                         <li>
                             <button type="button" className="row" disabled={busy} onClick={() => run(load)}>
@@ -71,7 +71,7 @@ export default function Connect({ relinking, linked, onDone, onClose }: ConnectP
                                 <Server size={18} strokeWidth={1.5} />
                                 <span>
                                     <strong>{t('NextDNS или другой DNS', 'NextDNS or another DNS')}</strong>
-                                    <small>DoH, DoH3, DoT, DoQ, DNSCrypt</small>
+                                    <small>{t('Если знаете адрес своего DNS', 'If you know the address of your DNS')}</small>
                                 </span>
                             </button>
                         </li>
@@ -79,11 +79,11 @@ export default function Connect({ relinking, linked, onDone, onClose }: ConnectP
                             <button type="button" className="row" disabled={busy} onClick={() => run(alone)}>
                                 <ListTree size={18} strokeWidth={1.5} />
                                 <span>
-                                    <strong>{t('Только свои правила', 'Only your own rules')}</strong>
+                                    <strong>{t('Продолжить без сервера', 'Continue without a server')}</strong>
                                     <small>
                                         {t(
-                                            'Серверы и правила добавите потом, пока работает DNS Windows',
-                                            'Add servers and rules later, Windows DNS works for now',
+                                            'Интернет останется как был. Сервер и правила можно добавить потом',
+                                            'The internet stays as it is. You can add a server and rules later',
                                         )}
                                     </small>
                                 </span>
@@ -98,8 +98,8 @@ export default function Connect({ relinking, linked, onDone, onClose }: ConnectP
                         <strong>{t('Отключиться от сервера', 'Disconnect from the server')}</strong>
                         <small>
                             {t(
-                                'Ссылка удалится, останутся ваши серверы DNS и правила',
-                                'The link is deleted, your DNS servers and rules stay',
+                                'Сайты из списка будут открываться без него и увидят ваш IP-адрес. Ваши правила останутся',
+                                'Listed sites will open without it and see your IP address. Your rules stay',
                             )}
                         </small>
                     </div>
@@ -110,8 +110,8 @@ export default function Connect({ relinking, linked, onDone, onClose }: ConnectP
             )}
             <p className="footnote">
                 {t(
-                    'Windows спросит разрешение на изменения. Программа установится как служба и будет запускаться вместе с компьютером. После удаления вернутся прежние настройки DNS.',
-                    'Windows will ask you to allow the changes. The program installs as a service and starts together with the computer. Uninstalling it brings your previous DNS settings back.',
+                    'Windows спросит разрешение на изменения, нажмите «Да». Smart DNS будет работать в фоне и запускаться вместе с компьютером. Если удалить программу, интернет станет таким, как был.',
+                    'Windows will ask you to allow the changes, click "Yes". Smart DNS works in the background and starts together with the computer. If you uninstall it, the internet works as it did before.',
                 )}
             </p>
             {other && <OtherDns onDone={finish} onClose={() => setOther(false)} />}

@@ -112,9 +112,7 @@ func Install(text, version, keep string) error {
 		if err != nil {
 			return err
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		if serverIP, err = core.CheckLink(ctx, link, askAnyone); err != nil {
+		if serverIP, err = checkLink(link); err != nil {
 			return err
 		}
 	}
@@ -133,6 +131,22 @@ func Install(text, version, keep string) error {
 	return StartService()
 }
 
+func checkLink(link core.Link) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	defer allowSelf()()
+	known := ""
+	if config, err := core.LoadConfig(DataDir()); err == nil && sameHost(config.Link, link) {
+		known = config.ServerIP
+	}
+	return core.CheckLink(ctx, link, known, askAnyone, nil)
+}
+
+func sameHost(text string, link core.Link) bool {
+	old, err := core.ParseLink(text)
+	return err == nil && strings.EqualFold(old.Host, link.Host)
+}
+
 func prepareData(link, serverIP string) error {
 	dir := DataDir()
 	if err := protect(dir, dataAccess); err != nil {
@@ -145,11 +159,13 @@ func prepareData(link, serverIP string) error {
 	if err != nil {
 		return err
 	}
+	if next, err := core.ParseLink(link); err != nil || !sameHost(config.Link, next) {
+		os.Remove(filepath.Join(dir, "routes.txt"))
+	}
 	config.Link, config.ServerIP, config.On, config.Standalone = strings.TrimSpace(link), serverIP, true, link == Standalone
 	if config.Standalone {
 		config.Link = ""
 	}
-	os.Remove(filepath.Join(dir, "routes.txt"))
 	return config.Save(dir)
 }
 

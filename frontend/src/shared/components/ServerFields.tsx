@@ -63,7 +63,7 @@ export default function ServerFields({ value, relays = false, onChange }: Server
                     onChange={event => set({ name: event.target.value })}
                 />
             </Field>
-            <Field label={t('Протокол', 'Protocol')}>
+            <Field label={t('Тип DNS', 'DNS type')}>
                 <Select
                     value={protocol}
                     options={PROTOCOL_ORDER.filter(id => relays || id !== 'relay').map(id => ({
@@ -127,8 +127,8 @@ export default function ServerFields({ value, relays = false, onChange }: Server
                 hint={
                     encrypted
                         ? t(
-                              'Необязательно: без него адрес найдёт DNS Windows',
-                              'Optional: without it Windows DNS finds the address',
+                              'Можно не заполнять, Windows найдёт адрес сама',
+                              'You can leave this empty, Windows finds the address itself',
                           )
                         : undefined
                 }
@@ -197,14 +197,14 @@ export default function ServerFields({ value, relays = false, onChange }: Server
                 />
             )}
             <details>
-                <summary>{t('Заполнить из штампа sdns://', 'Fill in from an sdns:// stamp')}</summary>
-                <Field label={t('Штамп', 'Stamp')} error={stampError}>
+                <summary>{t('Заполнить по ссылке sdns://', 'Fill in from an sdns:// link')}</summary>
+                <Field label={t('Ссылка sdns://', 'sdns:// link')} error={stampError}>
                     <input {...TEXT} placeholder="sdns://…" onChange={event => readStamp(event.target.value)} />
                 </Field>
             </details>
             <div className="measure">
                 <button type="button" className="secondary" onClick={check}>
-                    {t('Проверить', 'Check')}
+                    {t('Проверить, отвечает ли', 'Check if it answers')}
                 </button>
                 <span role="status">{rtt}</span>
             </div>

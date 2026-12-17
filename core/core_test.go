@@ -306,3 +306,12 @@ func TestJournalMergesRepeats(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+func TestRepeatedAnswerlessEntryKeepsAList(t *testing.T) {
+	j := &journal{}
+	for range 2 {
+		j.add(Event{Name: "a.com", Answers: []string{}})
+	}
+	if entries := j.list(); len(entries) != 1 || entries[0].Answers == nil {
+		t.Fatalf("entries = %+v", entries)
+	}
+}
