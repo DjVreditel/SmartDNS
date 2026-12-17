@@ -1,5 +1,11 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.4.0:
+
+- a simple view for people who just want it to work: the main switch, pause, the programs to keep offline and your server. "All settings" opens the full view, "Simple view" brings the short one back. The window starts in the simple view, also after the update
+- after the first connection, the program asks whether some programs, such as Claude or ChatGPT, should lose internet access while Smart DNS is not working
+- game stores are gone from the list of ready-made items. If you already chose one, it keeps working
+
 New in 1.3.2:
 
 - chosen programs and sites now stay offline when Smart DNS is paused or turned off too. Before, pausing let them out with your real IP
@@ -32,6 +38,12 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.4.0:
+
+- простой вид для тех, кому нужно, чтобы всё просто работало: главный переключатель, пауза, программы, которым закрыть интернет, и ваш сервер. «Все настройки» открывают полный вид, «Простой вид» возвращает короткий. Окно открывается в простом виде, и после обновления тоже
+- после первого подключения программа спрашивает, отключать ли интернет у некоторых программ, например Claude или ChatGPT, когда Smart DNS не работает
+- из готового списка убраны магазины игр. Если вы уже выбрали какой-то из них, он продолжит работать
 
 Что нового в 1.3.2:
 

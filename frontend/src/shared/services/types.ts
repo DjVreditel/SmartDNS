@@ -6,6 +6,8 @@ export interface Preferences {
     language: Language;
     theme: Theme;
     hideTray: boolean;
+    advanced: boolean;
+    asked: boolean;
 }
 
 export type Mode = 'normal' | 'protect' | 'lock';
@@ -190,6 +192,8 @@ export interface Backend {
     Preferences(): Promise<Preferences>;
     SetLanguage(language: Language): Promise<void>;
     SetTheme(theme: Theme): Promise<void>;
+    SetAdvanced(on: boolean): Promise<void>;
+    SetAsked(): Promise<void>;
     Status(): Promise<Status>;
     Journal(): Promise<Entry[]>;
     ClearJournal(): Promise<void>;

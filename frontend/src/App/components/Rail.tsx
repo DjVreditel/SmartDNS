@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Globe, ListTree, ScrollText, Server, Settings, ShieldCheck } from 'lucide-react';
+import { Globe, ListTree, Minimize2, ScrollText, Server, Settings, ShieldCheck } from 'lucide-react';
 import type { Preferences } from 'shared/services/types';
 import { t } from 'shared/helpers/language';
 import PreferencesBar from './PreferencesBar';
@@ -38,6 +38,10 @@ export default function Rail({ page, version, linked, preferences, onPreferences
                 </Fragment>
             ))}
             <PreferencesBar value={preferences} onChange={onPreferences} />
+            <button type="button" onClick={() => onPreferences({ advanced: false })}>
+                <Minimize2 size={18} strokeWidth={1.5} />
+                {t('Простой вид', 'Simple view')}
+            </button>
             <small>{t(`Версия ${version}`, `Version ${version}`)}</small>
         </nav>
     );

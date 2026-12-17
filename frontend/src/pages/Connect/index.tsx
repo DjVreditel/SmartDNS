@@ -13,9 +13,10 @@ interface ConnectProps {
     linked: boolean;
     onDone: () => Promise<void>;
     onClose: () => void;
+    onAdvanced?: () => void;
 }
 
-export default function Connect({ relinking, linked, onDone, onClose }: ConnectProps) {
+export default function Connect({ relinking, linked, onDone, onClose, onAdvanced }: ConnectProps) {
     const [other, setOther] = useState(false);
 
     const finish = async () => {
@@ -53,7 +54,14 @@ export default function Connect({ relinking, linked, onDone, onClose }: ConnectP
             </PageHeader>
             <LinkForm onDone={finish} onCancel={relinking ? onClose : undefined} />
             {error && <Notice kind="bad">{error}</Notice>}
-            {!relinking && (
+            {!relinking && onAdvanced && (
+                <div className="actions">
+                    <button type="button" className="secondary" onClick={onAdvanced}>
+                        {t('Другие способы подключения', 'Other ways to connect')}
+                    </button>
+                </div>
+            )}
+            {!relinking && !onAdvanced && (
                 <section className="card list ways">
                     <h2>{t('Если ссылки нет', 'If you have no link')}</h2>
                     <ul>

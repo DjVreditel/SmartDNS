@@ -86,8 +86,8 @@ export function describe(state: State, hasClosed: boolean): Look {
                 tone: 'good',
                 title: t('Smart DNS работает', 'Smart DNS is working'),
                 text: t(
-                    'Сайты со страницы «Сайты» открываются через ваш сервер и не видят ваш IP-адрес. Остальные открываются как обычно',
-                    'Sites on the Sites page open through your server and do not see your IP address. The rest open as usual',
+                    'Сайты из списка вашего сервера открываются через него и не видят ваш IP-адрес. Остальные открываются как обычно',
+                    'Sites on your server list open through it and do not see your IP address. The rest open as usual',
                 ),
             };
         case 'connecting':

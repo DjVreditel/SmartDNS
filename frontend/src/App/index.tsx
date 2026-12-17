@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AskPrograms from 'pages/AskPrograms';
 import Connect from 'pages/Connect';
 import Journal from 'pages/Journal';
 import Protection from 'pages/Protection';
@@ -45,11 +46,31 @@ export default function App({ initial }: { initial: Preferences }) {
 
     const { installed, running, state, version } = status;
 
+    const simple = !preferences.advanced;
+
+    const lockedNotice = state.locked && (
+        <Notice
+            kind="info"
+            title={t('Менять настройки может только администратор', 'Only an administrator can change the settings')}
+            action={
+                <button type="button" className="secondary" onClick={() => backend.ReopenAsAdmin().catch(() => undefined)}>
+                    {t('Открыть от его имени', 'Open as administrator')}
+                </button>
+            }
+        />
+    );
+
     if (!installed || relink || (running && state.health === 'unlinked')) {
         return (
             <main className="alone">
                 <PreferencesBar value={preferences} onChange={change} />
-                <Connect relinking={relink} linked={state.linked} onDone={refresh} onClose={() => setRelink(false)} />
+                <Connect
+                    relinking={relink}
+                    linked={state.linked}
+                    onDone={refresh}
+                    onClose={() => setRelink(false)}
+                    onAdvanced={simple ? () => change({ advanced: true }) : undefined}
+                />
             </main>
         );
     }
@@ -58,6 +79,48 @@ export default function App({ initial }: { initial: Preferences }) {
             <main className="alone">
                 <PreferencesBar value={preferences} onChange={change} />
                 <Stopped onDone={refresh} />
+            </main>
+        );
+    }
+    if (simple && state.linked && settings && !settings.apps.length && !preferences.asked) {
+        return (
+            <main className="alone">
+                <PreferencesBar value={preferences} onChange={change} />
+                <AskPrograms settings={settings} onSave={save} onDone={() => change({ asked: true })} />
+            </main>
+        );
+    }
+    if (simple) {
+        return (
+            <main className="alone home">
+                <PreferencesBar value={preferences} onChange={change} />
+                <div className="page">
+                    <PageBoundary>
+                        {lockedNotice}
+                        {settings && (
+                            <Protection
+                                simple
+                                state={state}
+                                settings={settings}
+                                update={update}
+                                onSave={save}
+                                onChanged={refresh}
+                                onRelink={() => setRelink(true)}
+                            />
+                        )}
+                        <div className="actions">
+                            <button type="button" className="secondary" onClick={() => change({ advanced: true })}>
+                                {t('Все настройки', 'All settings')}
+                            </button>
+                            <small>
+                                {t(
+                                    'Журнал, свои правила для сайтов, другие DNS и остальное',
+                                    'Log, your own site rules, other DNS and more',
+                                )}
+                            </small>
+                        </div>
+                    </PageBoundary>
+                </div>
             </main>
         );
     }
@@ -74,26 +137,10 @@ export default function App({ initial }: { initial: Preferences }) {
             <main>
                 <div key={page} className="page">
                     <PageBoundary>
-                        {state.locked && (
-                            <Notice
-                                kind="info"
-                                title={t(
-                                    'Менять настройки может только администратор',
-                                    'Only an administrator can change the settings',
-                                )}
-                                action={
-                                    <button
-                                        type="button"
-                                        className="secondary"
-                                        onClick={() => backend.ReopenAsAdmin().catch(() => undefined)}
-                                    >
-                                        {t('Открыть от его имени', 'Open as administrator')}
-                                    </button>
-                                }
-                            />
-                        )}
+                        {lockedNotice}
                         {settings && page === 'protection' && (
                             <Protection
+                                simple={false}
                                 state={state}
                                 settings={settings}
                                 update={update}

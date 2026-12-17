@@ -590,6 +590,21 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
     max-width: 624px;
 }
 
+.alone.home {
+    align-content: start;
+}
+
+.alone.home > .preferences {
+    position: static;
+    justify-self: end;
+    margin: 16px 16px 0;
+}
+
+.alone.home .page {
+    max-width: 960px;
+    padding-top: 8px;
+}
+
 .page-header {
     display: flex;
     flex-direction: column;
@@ -1121,6 +1136,10 @@ select:disabled {
 
 .list > p {
     padding-bottom: 12px;
+}
+
+.question h2 {
+    margin-bottom: 8px;
 }
 
 .list li {

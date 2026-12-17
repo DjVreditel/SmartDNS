@@ -19,11 +19,13 @@ Connects your computer to your own Smart DNS server and keeps your IP hidden fro
 
 ## What it does
 
-A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Xbox. All other sites open as usual, without the server. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
+A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Spotify. All other sites open as usual, without the server. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
 
 It runs as a background service and starts with Windows. The icon next to the clock shows whether the server is answering, and you can pause the program from there. You can turn the icon off: the service keeps working, and you open the window from the Start menu when you need it.
 
 The interface is in English and Russian, with light and dark themes. At first it follows Windows. The switches are in the lower left corner of the window.
+
+The window opens in a simple view: the main switch, pause, the programs to keep offline and your server. "All settings" opens the full view with the log, the site list, rules and other DNS servers, and "Simple view" in the lower left corner brings the short one back. After you connect for the first time, the program asks whether some programs should lose internet access while Smart DNS is not working.
 
 ## If the server doesn't answer
 
@@ -39,11 +41,11 @@ The whole-internet block stays in place after a reboot and if the service itself
 
 <img src="docs/apps.webp" width="640" alt="Programs and sites that lose internet access while the server is not answering">
 
-On the Home page you can choose programs and sites that go offline while the server is not answering, even if everything else works. The list has more than 50 ready-made items, such as Claude, ChatGPT, Discord, Steam and Spotify. The ones installed on your computer come first.
+On the Home page you can choose programs and sites that go offline while the server is not answering, even if everything else works. The list has more than 40 ready-made items, such as Claude, ChatGPT, Suno, Discord and Spotify. The ones installed on your computer come first.
 
 <img src="docs/presets.webp" width="640" alt="The list of programs with their icons">
 
-- One item covers the whole program, including its helper files, and its sites in every browser. For Steam and other game stores, the games themselves are not blocked.
+- One item covers the whole program, including its helper files, and its sites in every browser.
 - If the program is not installed, only its sites are blocked. Install it later, and it is blocked too within 10 minutes.
 - If your program is not on the list, start it or choose its file. Only that `.exe` is blocked, without sites and helper files.
 

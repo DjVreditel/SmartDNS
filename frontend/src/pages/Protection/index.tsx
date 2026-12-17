@@ -17,9 +17,10 @@ interface ProtectionProps {
     onSave: (settings: Settings) => Promise<void>;
     onChanged: () => Promise<void>;
     onRelink: () => void;
+    simple: boolean;
 }
 
-export default function Protection({ state, settings, update, onSave, onChanged, onRelink }: ProtectionProps) {
+export default function Protection({ state, settings, update, onSave, onChanged, onRelink, simple }: ProtectionProps) {
     const [browsers, setBrowsers] = useState<string[]>([]);
 
     const { run, busy, error } = useAction(onChanged);
@@ -80,7 +81,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     {t('Настройки сохранятся, окно откроется снова само.', 'Your settings stay, the window reopens by itself.')}
                 </Notice>
             )}
-            {state.linked && settings.default.action !== 'smart' && (
+            {!simple && state.linked && settings.default.action !== 'smart' && (
                 <Notice kind="warn" title={t('Сайты из списка идут мимо сервера', 'Listed sites bypass your server')}>
                     {t(
                         'На странице «Правила» для всех остальных сайтов выбран не ваш сервер. Откройте там «Все остальные сайты» и выберите «По списку сервера».',
@@ -88,7 +89,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     )}
                 </Notice>
             )}
-            <Route tone={tone} state={state} />
+            {!simple && <Route tone={tone} state={state} />}
             {state.on && (
                 <div className="actions">
                     <button
@@ -146,7 +147,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     )}
                 </Notice>
             )}
-            {(state.linked || state.main) && (
+            {!simple && (state.linked || state.main) && (
                 <fieldset className="card modes">
                     <legend>
                         {t('Что делать, если сервер перестанет отвечать', 'What to do if the server stops answering')}

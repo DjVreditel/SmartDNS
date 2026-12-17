@@ -21,6 +21,8 @@ type Preferences struct {
 	Language string `json:"language"`
 	Theme    string `json:"theme"`
 	HideTray bool   `json:"hideTray"`
+	Advanced bool   `json:"advanced"`
+	Asked    bool   `json:"asked"`
 }
 
 func file() (string, error) {
@@ -86,6 +88,18 @@ func SetTheme(theme string) error {
 func SetTray(visible bool) error {
 	p := stored()
 	p.HideTray = !visible
+	return save(p)
+}
+
+func SetAdvanced(on bool) error {
+	p := stored()
+	p.Advanced = on
+	return save(p)
+}
+
+func SetAsked() error {
+	p := stored()
+	p.Asked = true
 	return save(p)
 }
 

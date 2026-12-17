@@ -101,7 +101,7 @@ export default function AddPrograms({ added, presets, onAdd, onClose }: AddProgr
                 value={search}
                 spellCheck={false}
                 aria-label={t('Найти программу или сервис', 'Find a program or a service')}
-                placeholder={t('Например, Claude или Steam', 'For example, Claude or Steam')}
+                placeholder={t('Например, Claude или Spotify', 'For example, Claude or Spotify')}
                 onChange={event => setSearch(event.target.value)}
             />
             <div className="programs">

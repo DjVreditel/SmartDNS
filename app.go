@@ -152,6 +152,10 @@ func (a *App) Preferences() prefs.Preferences { return prefs.Load() }
 
 func (a *App) SetLanguage(language string) error { return prefs.SetLanguage(language) }
 
+func (a *App) SetAdvanced(on bool) error { return prefs.SetAdvanced(on) }
+
+func (a *App) SetAsked() error { return prefs.SetAsked() }
+
 func (a *App) SetTheme(theme string) error {
 	switch theme {
 	case prefs.Light:
