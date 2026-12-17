@@ -5,6 +5,7 @@ import { useAction } from 'shared/hooks/useAction';
 import { backend } from 'shared/services/backend';
 import type { Update } from 'shared/hooks/useUpdate';
 import type { Settings, State } from 'shared/services/types';
+import AdsCard from './components/AdsCard';
 import Programs from './components/Programs';
 import Route from './components/Route';
 import { ALONE_MODES, MODES } from './constants/modes';
@@ -18,9 +19,10 @@ interface ProtectionProps {
     onChanged: () => Promise<void>;
     onRelink: () => void;
     simple: boolean;
+    onLists?: () => void;
 }
 
-export default function Protection({ state, settings, update, onSave, onChanged, onRelink, simple }: ProtectionProps) {
+export default function Protection({ state, settings, update, onSave, onChanged, onRelink, simple, onLists }: ProtectionProps) {
     const [browsers, setBrowsers] = useState<string[]>([]);
 
     const { run, busy, error } = useAction(onChanged);
@@ -176,6 +178,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     onSave={apps => onSave({ ...settings, apps })}
                 />
             )}
+            {onLists && <AdsCard settings={settings} onSave={onSave} onMore={onLists} />}
             <section className="card server">
                 <div>
                     <strong>{state.host || t('Сервер Smart DNS', 'Smart DNS server')}</strong>

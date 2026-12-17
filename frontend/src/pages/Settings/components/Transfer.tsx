@@ -35,6 +35,8 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
             hosts: [],
             file: '',
             fileCount: 0,
+            url: '',
+            updated: 0,
             server: '',
             interface: '',
             signed: false,
@@ -49,6 +51,7 @@ export default function Transfer({ linked, onSave, onImported }: TransferProps) 
                 default: { ...last, id: 'default', action: 'smart' },
                 skipDown: false,
                 fileLog: 'off',
+                listUpdate: '24h',
             }),
         );
         if (done) setResetting(false);

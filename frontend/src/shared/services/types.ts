@@ -45,6 +45,8 @@ export interface Rule {
     hosts: string[];
     file: string;
     fileCount: number;
+    url: string;
+    updated: number;
     action: Action;
     server: string;
     interface: string;
@@ -53,6 +55,8 @@ export interface Rule {
 }
 
 export type LogLevel = 'off' | 'errors' | 'normal' | 'verbose' | 'debug';
+
+export type ListUpdate = '6h' | '12h' | '24h' | '168h' | 'launch' | 'off';
 
 export interface Program {
     name: string;
@@ -76,6 +80,7 @@ export interface Settings {
     apps: Program[];
     skipDown: boolean;
     fileLog: LogLevel;
+    listUpdate: ListUpdate;
 }
 
 export interface Adapter {
@@ -178,6 +183,17 @@ export interface Editing {
     supported: boolean;
     canEdit: boolean;
     rules: SiteRule[];
+    sources: string[] | null;
+}
+
+export interface CatalogList {
+    id: number;
+    name: string;
+    description: string;
+    tags: string[];
+    url: string;
+    home: string;
+    huge: boolean;
 }
 
 export interface Opened {
@@ -208,6 +224,9 @@ export interface Backend {
     Sites(): Promise<Sites>;
     Editing(): Promise<Editing>;
     ChangeSite(name: string, action: 'add' | 'remove' | 'reset'): Promise<Editing>;
+    ChangeSource(url: string, add: boolean): Promise<Editing>;
+    FetchList(rule: string, url: string): Promise<PickedList>;
+    FilterLists(): Promise<CatalogList[]>;
     TryOpen(name: string): Promise<Opened>;
     OpenPortal(): Promise<void>;
     NewVersion(): Promise<string>;

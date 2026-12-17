@@ -47,6 +47,7 @@ type Editing struct {
 	Supported bool       `json:"supported"`
 	CanEdit   bool       `json:"canEdit"`
 	Rules     []SiteRule `json:"rules"`
+	Sources   []string   `json:"sources"`
 }
 
 func (e *Engine) Sites() Sites {
@@ -131,6 +132,29 @@ func (e *Engine) ChangeSite(ctx context.Context, text, action string) (Editing, 
 		}
 	}
 	return e.sendSite(ctx, name, siteDel)
+}
+
+func (e *Engine) ChangeSource(ctx context.Context, link string, add bool) (Editing, error) {
+	if e.up == nil {
+		return Editing{}, errNoServer
+	}
+	if !ListURL(link) {
+		return Editing{}, errNotListURL
+	}
+	action := "delSource"
+	if add {
+		action = "addSource"
+	}
+	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
+	defer cancel()
+	now, err := e.up.sites(ctx, nil)
+	if err != nil {
+		return now, err
+	}
+	if now.Sources == nil {
+		return now, errNoEditing
+	}
+	return e.up.sites(ctx, map[string]any{"action": action, "url": link})
 }
 
 func (e *Engine) hasRoute(name string) bool {

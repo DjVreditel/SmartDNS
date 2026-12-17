@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Globe, ListTree, Minimize2, ScrollText, Server, Settings, ShieldCheck } from 'lucide-react';
+import { Globe, Layers, ListTree, Minimize2, ScrollText, Server, Settings, ShieldCheck } from 'lucide-react';
 import type { Preferences } from 'shared/services/types';
 import { t } from 'shared/helpers/language';
 import PreferencesBar from './PreferencesBar';
@@ -7,6 +7,7 @@ import PreferencesBar from './PreferencesBar';
 const PAGES = [
     { id: 'protection', title: ['Главная', 'Home'], icon: ShieldCheck },
     { id: 'sites', title: ['Сайты', 'Sites'], icon: Globe },
+    { id: 'lists', title: ['Списки', 'Lists'], icon: Layers },
     { id: 'journal', title: ['Журнал', 'Log'], icon: ScrollText },
     { id: 'settings', title: ['Настройки', 'Settings'], icon: Settings },
     { id: 'rules', title: ['Правила', 'Rules'], icon: ListTree },

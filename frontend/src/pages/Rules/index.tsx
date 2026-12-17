@@ -51,6 +51,8 @@ export default function Rules({ state, settings, initial, onSave }: RulesProps) 
             id: crypto.randomUUID(),
             file: '',
             fileCount: 0,
+            url: '',
+            updated: 0,
             name: t(`${rule.name}, копия`, `${rule.name}, copy`),
         });
 

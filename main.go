@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "1.4.0"
+	version = "1.5.0"
 	idYes   = 6
 )
 
@@ -156,8 +156,11 @@ func window() error {
 		MinHeight:        560,
 		AssetServer:      &assetserver.Options{Assets: assets},
 		BackgroundColour: &options.RGBA{R: 21, G: 24, B: 23, A: 255},
-		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
-		Bind:             []any{app},
+		OnStartup: func(ctx context.Context) {
+			app.ctx = ctx
+			go system.Call("/lists/refresh", system.Command{}, nil)
+		},
+		Bind: []any{app},
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: id,
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) {

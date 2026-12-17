@@ -78,12 +78,22 @@ func ParseHosts(text string) []string {
 	var names []string
 	seen := map[string]struct{}{}
 	for line := range strings.Lines(text) {
+		if !plainLine(line) {
+			continue
+		}
 		line, _, _ = strings.Cut(line, "#")
 		for _, word := range strings.FieldsFunc(line, func(r rune) bool { return r <= ' ' || r == ';' || r == ',' || r == 0xFEFF }) {
 			if _, err := netip.ParseAddr(word); err == nil {
 				continue
 			}
+			word, ok := blockedName(word)
+			if !ok {
+				continue
+			}
 			name, ok := CleanName(word)
+			if ok && strings.HasPrefix(strings.ToLower(strings.TrimPrefix(word, "*.")), "www.") {
+				name = "www." + name
+			}
 			if _, known := seen[name]; ok && !known {
 				seen[name] = struct{}{}
 				names = append(names, name)
@@ -91,6 +101,26 @@ func ParseHosts(text string) []string {
 		}
 	}
 	return names
+}
+
+func plainLine(line string) bool {
+	line = strings.TrimSpace(line)
+	if strings.HasPrefix(line, "!") || strings.HasPrefix(line, "@@") || strings.HasPrefix(line, "[") {
+		return false
+	}
+	return !strings.Contains(line, "##") && !strings.Contains(line, "#@#") && !strings.Contains(line, "#?#") && !strings.Contains(line, "#$#")
+}
+
+func blockedName(word string) (string, bool) {
+	rest, adblock := strings.CutPrefix(word, "||")
+	if !adblock {
+		return word, true
+	}
+	name, options, _ := strings.Cut(rest, "$")
+	if options != "" && options != "important" {
+		return "", false
+	}
+	return strings.CutSuffix(name, "^")
 }
 
 func listPath(dir, id string) string { return filepath.Join(dir, "lists", id+".txt") }

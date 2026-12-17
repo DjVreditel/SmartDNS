@@ -18,6 +18,9 @@ type App struct {
 	ctx   context.Context
 	mu    sync.Mutex
 	lists map[string]system.List
+
+	catalogMu sync.Mutex
+	catalog   []CatalogList
 }
 
 func translated(err error) error {
@@ -103,6 +106,16 @@ func (a *App) Sites() (core.Sites, error) {
 func (a *App) Editing() (core.Editing, error) {
 	editing := core.Editing{Rules: []core.SiteRule{}}
 	return editing, translated(system.Call("/sites/editing", system.Command{}, &editing))
+}
+
+func (a *App) ChangeSource(url string, add bool) (core.Editing, error) {
+	editing := core.Editing{Rules: []core.SiteRule{}}
+	if add {
+		if _, err := fetchNames(a.ctx, url); err != nil {
+			return editing, translated(err)
+		}
+	}
+	return editing, translated(system.Call("/sources/change", system.SourceChange{URL: url, Add: add}, &editing))
 }
 
 func (a *App) ChangeSite(name, action string) (core.Editing, error) {

@@ -40,6 +40,8 @@ type Rule struct {
 	Hosts     []string `json:"hosts"`
 	File      string   `json:"file"`
 	FileCount int      `json:"fileCount"`
+	URL       string   `json:"url"`
+	Updated   int64    `json:"updated"`
 	Action    Action   `json:"action"`
 	Server    string   `json:"server"`
 	Interface string   `json:"interface"`
@@ -75,7 +77,17 @@ type Settings struct {
 	Apps     []App    `json:"apps"`
 	SkipDown bool     `json:"skipDown"`
 	FileLog  LogLevel `json:"fileLog"`
+
+	ListUpdate ListUpdate `json:"listUpdate"`
 }
+
+type ListUpdate string
+
+const (
+	ListsDaily    ListUpdate = "24h"
+	ListsOnLaunch ListUpdate = "launch"
+	ListsOff      ListUpdate = "off"
+)
 
 type Config struct {
 	Link       string            `json:"link"`
@@ -94,6 +106,9 @@ func (s *Settings) fill() {
 	s.Default.ID, s.Default.Hosts, s.Default.Off = "default", nil, false
 	if s.FileLog == "" {
 		s.FileLog = LogOff
+	}
+	if s.ListUpdate == "" {
+		s.ListUpdate = ListsDaily
 	}
 	s.Servers, s.Pools, s.Rules, s.Apps = orEmpty(s.Servers), orEmpty(s.Pools), orEmpty(s.Rules), orEmpty(s.Apps)
 	for i := range s.Servers {
@@ -197,6 +212,11 @@ func (s Settings) Check() error {
 			return errors.New("Выберите файл программы .exe на диске этого компьютера")
 		}
 	}
+	switch s.ListUpdate {
+	case "", "6h", "12h", ListsDaily, "168h", ListsOnLaunch, ListsOff:
+	default:
+		return errors.New("Настройки повреждены")
+	}
 	switch s.FileLog {
 	case LogOff, LogErrors, LogNormal, LogVerbose, LogDebug:
 		return nil
@@ -220,6 +240,9 @@ func (s Settings) checkRule(r Rule) error {
 		if _, ok := CleanMask(host); !ok {
 			return errors.New("Не похоже на адрес или маску")
 		}
+	}
+	if r.URL != "" && !ListURL(r.URL) {
+		return errNotListURL
 	}
 	if r.Action != Process {
 		return nil

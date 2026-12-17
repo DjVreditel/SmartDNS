@@ -97,6 +97,25 @@ func (a *App) PickList(rule string) (PickedList, error) {
 	return PickedList{File: file, Count: len(names)}, nil
 }
 
+func (a *App) FetchList(rule, url string) (PickedList, error) {
+	text, err := fetchNames(a.ctx, url)
+	if err != nil {
+		return PickedList{}, translated(err)
+	}
+	a.mu.Lock()
+	a.lists[rule] = system.List{ID: rule, File: url, Text: text}
+	a.mu.Unlock()
+	return PickedList{File: url, Count: len(core.ParseHosts(text))}, nil
+}
+
+func fetchNames(ctx context.Context, url string) (string, error) {
+	text, err := core.FetchList(ctx, url)
+	if err == nil && len(core.ParseHosts(text)) == 0 {
+		err = errors.New("В файле нет адресов сайтов")
+	}
+	return text, err
+}
+
 func readFile(path string, limit int64) ([]byte, error) {
 	info, err := os.Stat(path)
 	if err != nil {

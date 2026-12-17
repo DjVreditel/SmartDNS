@@ -36,6 +36,11 @@ type SiteChange struct {
 	Action string `json:"action"`
 }
 
+type SourceChange struct {
+	URL string `json:"url"`
+	Add bool   `json:"add"`
+}
+
 type List struct {
 	ID   string `json:"id"`
 	File string `json:"file"`
@@ -142,6 +147,13 @@ func routes(e *core.Engine, resolver *Resolver) http.Handler {
 	handle(mux, "/sites/editing", smallBody, reading, func(r *http.Request, _ Command) (any, error) { return e.Editing(r.Context()) })
 	handle(mux, "/sites/change", smallBody, changing, func(r *http.Request, c SiteChange) (any, error) {
 		return e.ChangeSite(r.Context(), c.Name, c.Action)
+	})
+	handle(mux, "/sources/change", smallBody, changing, func(r *http.Request, c SourceChange) (any, error) {
+		return e.ChangeSource(r.Context(), c.URL, c.Add)
+	})
+	handle(mux, "/lists/refresh", smallBody, reading, func(*http.Request, Command) (any, error) {
+		e.RefreshLists()
+		return nil, nil
 	})
 	handle(mux, "/portal", smallBody, changing, func(*http.Request, Command) (any, error) { return nil, e.OpenPortal() })
 	handle(mux, "/list", backupBody, changing, func(_ *http.Request, l List) (any, error) { return e.SetList(l.ID, l.File, l.Text) })

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/miekg/dns"
@@ -64,6 +65,9 @@ type Engine struct {
 	portal   bool
 	portalAt time.Time
 	listing  sync.Mutex
+	fetching sync.Mutex
+	retry    map[string]time.Time
+	launched atomic.Bool
 
 	mu           sync.RWMutex
 	cfg          Config
@@ -175,10 +179,13 @@ func (e *Engine) SetSettings(next Settings) error {
 	}
 	return e.change(func() {
 		for i := range next.Rules {
-			next.Rules[i].FileCount = 0
+			next.Rules[i].FileCount, next.Rules[i].Updated = 0, 0
 			for _, old := range e.cfg.Settings.Rules {
 				if old.ID == next.Rules[i].ID && next.Rules[i].File != "" {
 					next.Rules[i].FileCount = old.FileCount
+					if old.URL == next.Rules[i].URL {
+						next.Rules[i].Updated = old.Updated
+					}
 				}
 			}
 		}
@@ -225,7 +232,7 @@ func (e *Engine) SetList(id, file, text string) (int, error) {
 		rules := slices.Clone(e.cfg.Settings.Rules)
 		for i := range rules {
 			if rules[i].ID == id {
-				rules[i].File, rules[i].FileCount = file, len(names)
+				rules[i].File, rules[i].FileCount, rules[i].Updated = file, len(names), time.Now().UnixMilli()
 			}
 		}
 		e.cfg.Settings.Rules = rules
@@ -465,6 +472,7 @@ func (e *Engine) Run(ctx context.Context) {
 			e.refreshRoutes(ctx)
 			refreshed = time.Now()
 		}
+		go e.refreshLists(ctx)
 		select {
 		case <-ctx.Done():
 			return

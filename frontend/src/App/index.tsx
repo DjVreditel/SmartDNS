@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AskPrograms from 'pages/AskPrograms';
 import Connect from 'pages/Connect';
 import Journal from 'pages/Journal';
+import Lists from 'pages/Lists';
 import Protection from 'pages/Protection';
 import Rules from 'pages/Rules';
 import Servers from 'pages/Servers';
@@ -100,6 +101,10 @@ export default function App({ initial }: { initial: Preferences }) {
                         {settings && (
                             <Protection
                                 simple
+                                onLists={() => {
+                                    setPage('lists');
+                                    change({ advanced: true });
+                                }}
                                 state={state}
                                 settings={settings}
                                 update={update}
@@ -150,6 +155,9 @@ export default function App({ initial }: { initial: Preferences }) {
                             />
                         )}
                         {state.linked && page === 'sites' && <Sites locked={state.locked} onSite={openRule} />}
+                        {settings && page === 'lists' && (
+                            <Lists settings={settings} linked={state.linked} locked={state.locked} onSave={save} />
+                        )}
                         {settings && page === 'rules' && (
                             <Rules key={site} state={state} settings={settings} initial={site} onSave={save} />
                         )}

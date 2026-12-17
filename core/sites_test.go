@@ -27,6 +27,8 @@ type siteServer struct {
 	full, same   atomic.Int32
 	changed      time.Time
 	sent         []string
+	sources      []string
+	old          bool
 }
 
 func (s *siteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -56,10 +58,20 @@ func (s *siteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Action  string
 			Domains []string
+			URL     string
 		}
 		json.NewDecoder(r.Body).Decode(&body)
 		if !s.allowed {
 			http.Error(w, "{}", http.StatusForbidden)
+			return
+		}
+		if body.URL != "" {
+			s.sent = append(s.sent, body.Action+" "+body.URL)
+			s.sources = slices.DeleteFunc(s.sources, func(x string) bool { return x == body.URL })
+			if body.Action == "addSource" {
+				s.sources = append(s.sources, body.URL)
+			}
+			json.NewEncoder(w).Encode(map[string]any{"canEdit": true, "rules": s.rules, "sources": s.sources})
 			return
 		}
 		name := body.Domains[0]
@@ -75,7 +87,11 @@ func (s *siteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		s.changed = s.changed.Add(time.Minute)
 	}
-	json.NewEncoder(w).Encode(map[string]any{"canEdit": s.allowed, "rules": s.rules})
+	now := map[string]any{"canEdit": s.allowed, "rules": s.rules}
+	if !s.old {
+		now["sources"] = s.sources
+	}
+	json.NewEncoder(w).Encode(now)
 }
 
 func siteWorld(t *testing.T, s *siteServer) *Engine {
@@ -245,5 +261,25 @@ func TestNetworkChangeIsCheckedAtOnce(t *testing.T) {
 			t.Fatal("the server was not asked")
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestSourcesAreChangedOnTheServer(t *testing.T) {
+	s := &siteServer{allowed: true, sources: []string{}}
+	e := siteWorld(t, s)
+	link := "https://lists.example/youtube.lst"
+	now, err := e.ChangeSource(t.Context(), link, true)
+	if err != nil || !slices.Equal(now.Sources, []string{link}) {
+		t.Fatal(now, err)
+	}
+	if now, err = e.ChangeSource(t.Context(), link, false); err != nil || len(now.Sources) != 0 {
+		t.Fatal(now, err)
+	}
+	if _, err := e.ChangeSource(t.Context(), "http://lists.example/x", true); !errors.Is(err, errNotListURL) {
+		t.Fatal(err)
+	}
+	s.old = true
+	if _, err := e.ChangeSource(t.Context(), link, true); !errors.Is(err, errNoEditing) {
+		t.Fatal(err)
 	}
 }

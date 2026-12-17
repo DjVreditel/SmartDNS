@@ -11,6 +11,8 @@ export const newRule = (action: Action): Rule => ({
     hosts: [],
     file: '',
     fileCount: 0,
+    url: '',
+    updated: 0,
     action,
     server: '',
     interface: '',

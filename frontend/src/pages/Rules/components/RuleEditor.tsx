@@ -64,7 +64,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
 
     const pick = async () => {
         const { file, count } = await backend.PickList(rule.id);
-        if (file) set({ file, fileCount: count });
+        if (file) set({ file, fileCount: count, url: '' });
     };
 
     const title = () => {
@@ -139,7 +139,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
                         {rule.file && (
                             <>
                                 <span>{`${rule.file}, ${sitesCount(rule.fileCount)}`}</span>
-                                <button type="button" className="link" onClick={() => set({ file: '', fileCount: 0 })}>
+                                <button type="button" className="link" onClick={() => set({ file: '', fileCount: 0, url: '' })}>
                                     {t('Убрать файл', 'Remove the file')}
                                 </button>
                             </>

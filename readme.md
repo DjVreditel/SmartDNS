@@ -85,6 +85,15 @@ The list can also be changed from the program: add a site or remove it, so that 
 
 If a site doesn't open, go to Rules, type its address and click "Try to open it". The program shows whether the request went through the server and where it stopped.
 
+## Ready-made lists
+
+The Lists page connects lists of sites that other people collect and keep up to date.
+
+- **Block on this computer**: ads and trackers, a stricter ads list, malware and phishing, Windows and Office telemetry, adult sites, gambling. The lists come from [HaGeZi](https://github.com/hagezi/dns-blocklists). "Find more" searches more than a thousand lists in the [FilterLists](https://filterlists.com) catalog, and you can also paste your own `https://` link to a hosts file, a plain list of addresses or AdGuard rules like `||example.com^`
+- **Open through your server**: sites closed to Russia, sites blocked in Russia, YouTube, Meta, Discord, X, TikTok, Telegram, Google AI and more, from [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains). The list is added to the server, so it works on every device connected to it, and one click takes it off again. This needs the same right as changing the list of sites, and the latest Smart DNS on the server
+
+The program downloads new versions of the lists on this computer once a day. On the same page you can make it every 6 or 12 hours, once a week, only when you open the program, or never. In the simple view a single switch turns on the ads list.
+
 ## Rules and DNS servers
 
 A rule sends the chosen sites to another DNS server, opens them without the server or blocks them. A rule can:

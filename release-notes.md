@@ -1,5 +1,12 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.0:
+
+- a new Lists page with ready-made lists of sites. On this computer it can block ads and trackers, malware and phishing, Windows telemetry, adult sites or gambling. "Find more" searches the FilterLists catalog, and you can paste your own link to a list
+- lists for your server: sites closed to Russia, blocked sites, YouTube, Discord, Telegram and others. A list is added to the server in one click and removed the same way. This needs the right to change the list of sites and an updated server
+- you choose how often the lists update: every 6 or 12 hours, once a day, once a week, when you open the program, or never
+- the simple view has a "Block ads" switch
+
 New in 1.4.0:
 
 - a simple view for people who just want it to work: the main switch, pause, the programs to keep offline and your server. "All settings" opens the full view, "Simple view" brings the short one back. The window starts in the simple view, also after the update
@@ -38,6 +45,13 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.0:
+
+- новая страница «Списки» с готовыми списками сайтов. На этом компьютере можно закрыть рекламу и слежку, вирусы и фишинг, слежку Windows, сайты для взрослых или казино. Кнопка «Найти другие» ищет в каталоге FilterLists, а можно вставить свою ссылку на список
+- списки для вашего сервера: сайты, закрытые для России, заблокированные сайты, YouTube, Discord, Telegram и другие. Список добавляется на сервер одним нажатием и так же убирается. Нужно разрешение менять список сайтов и обновлённый сервер
+- можно выбрать, как часто обновлять списки: каждые 6 или 12 часов, раз в сутки, раз в неделю, при открытии программы или никогда
+- в простом виде появился переключатель «Убирать рекламу»
 
 Что нового в 1.4.0:
 

@@ -30,6 +30,7 @@ var tokens = []string{"e2e-token-e2e-token-e2e", "e2e-other-e2e-other-e2e"}
 var (
 	listed  = []string{"example.org", "icanhazip.com"}
 	never   = []string{}
+	sources = []string{}
 	changed = time.Now().Truncate(time.Second)
 	lock    sync.Mutex
 )
@@ -72,10 +73,17 @@ func sites(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Action  string
 			Domains []string
+			URL     string
 		}
 		if !editor || json.NewDecoder(r.Body).Decode(&body) != nil {
 			http.Error(w, "{}", http.StatusForbidden)
 			return
+		}
+		switch body.Action {
+		case "addSource":
+			sources = append(slices.DeleteFunc(sources, func(s string) bool { return s == body.URL }), body.URL)
+		case "delSource":
+			sources = slices.DeleteFunc(sources, func(s string) bool { return s == body.URL })
 		}
 		for _, name := range body.Domains {
 			same := func(s string) bool { return s == name }
@@ -100,7 +108,15 @@ func sites(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"canEdit": editor, "rules": rules})
+	shared := []string{}
+	if editor {
+		shared = sources
+	}
+	reply := map[string]any{"canEdit": editor, "rules": rules, "sources": shared}
+	if present("old-panel") {
+		delete(reply, "sources")
+	}
+	json.NewEncoder(w).Encode(reply)
 }
 
 func certificate(ip, name string) tls.Certificate {
@@ -158,6 +174,10 @@ func main() {
 		http.ServeContent(w, r, "", changed, strings.NewReader(strings.Join(listed, "\n")))
 	}))
 	mux.HandleFunc("/sites/{token}", known(sites))
+	mux.HandleFunc("/lists/{file}", func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("list %s", r.PathValue("file"))
+		http.ServeFile(w, r, "/out/lists/"+path.Base(r.PathValue("file")))
+	})
 	mux.HandleFunc("/releases/latest", func(w http.ResponseWriter, r *http.Request) {
 		version, _ := os.ReadFile("/out/release/version")
 		http.Redirect(w, r, "/releases/tag/v"+strings.TrimSpace(string(version)), http.StatusFound)
