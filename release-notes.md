@@ -1,5 +1,11 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.1:
+
+- the simple view has a "Settings" button: settings and updates open right there. "All settings" is now called "Full view"
+- "Settings" moved to the bottom of the menu, and the lower part of the menu got proper spacing
+- when a new version is out, an update icon appears next to the version in the menu
+
 New in 1.5.0:
 
 - a new Lists page with ready-made lists of sites. On this computer it can block ads and trackers, malware and phishing, Windows telemetry, adult sites or gambling. "Find more" searches the FilterLists catalog, and you can paste your own link to a list
@@ -45,6 +51,12 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.1:
+
+- в простом виде появилась кнопка «Настройки»: настройки и обновление открываются прямо в нём. «Все настройки» теперь называются «Полный вид»
+- «Настройки» переехали в самый низ меню, а у нижней части меню появились нормальные отступы
+- когда выходит новая версия, рядом с версией в меню появляется значок обновления
 
 Что нового в 1.5.0:
 

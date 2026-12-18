@@ -25,7 +25,7 @@ It runs as a background service and starts with Windows. The icon next to the cl
 
 The interface is in English and Russian, with light and dark themes. At first it follows Windows. The switches are in the lower left corner of the window.
 
-The window opens in a simple view: the main switch, pause, the programs to keep offline and your server. "All settings" opens the full view with the log, the site list, rules and other DNS servers, and "Simple view" in the lower left corner brings the short one back. After you connect for the first time, the program asks whether some programs should lose internet access while Smart DNS is not working.
+The window opens in a simple view: the main switch, pause, the programs to keep offline and your server. "Settings" opens the program settings and updates right there, "Full view" opens the full view with the log, the site list, rules and other DNS servers, and "Simple view" in the lower left corner brings the short one back. After you connect for the first time, the program asks whether some programs should lose internet access while Smart DNS is not working.
 
 ## If the server doesn't answer
 

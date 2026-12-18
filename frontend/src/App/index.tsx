@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import AskPrograms from 'pages/AskPrograms';
 import Connect from 'pages/Connect';
 import Journal from 'pages/Journal';
@@ -98,32 +99,58 @@ export default function App({ initial }: { initial: Preferences }) {
                 <div className="page">
                     <PageBoundary>
                         {lockedNotice}
-                        {settings && (
-                            <Protection
-                                simple
-                                onLists={() => {
-                                    setPage('lists');
-                                    change({ advanced: true });
-                                }}
-                                state={state}
-                                settings={settings}
-                                update={update}
-                                onSave={save}
-                                onChanged={refresh}
-                                onRelink={() => setRelink(true)}
-                            />
-                        )}
-                        <div className="actions">
-                            <button type="button" className="secondary" onClick={() => change({ advanced: true })}>
-                                {t('Все настройки', 'All settings')}
-                            </button>
-                            <small>
-                                {t(
-                                    'Журнал, свои правила для сайтов, другие DNS и остальное',
-                                    'Log, your own site rules, other DNS and more',
+                        {page === 'settings' ? (
+                            <>
+                                <button type="button" className="link back" onClick={() => setPage('protection')}>
+                                    <ArrowLeft size={16} strokeWidth={1.5} />
+                                    {t('На главную', 'Back home')}
+                                </button>
+                                {settings && (
+                                    <Settings
+                                        state={state}
+                                        settings={settings}
+                                        preferences={preferences}
+                                        version={version}
+                                        update={update}
+                                        onPreferences={change}
+                                        onSave={save}
+                                        onChanged={refresh}
+                                    />
                                 )}
-                            </small>
-                        </div>
+                            </>
+                        ) : (
+                            <>
+                                {settings && (
+                                    <Protection
+                                        simple
+                                        onLists={() => {
+                                            setPage('lists');
+                                            change({ advanced: true });
+                                        }}
+                                        state={state}
+                                        settings={settings}
+                                        update={update}
+                                        onSave={save}
+                                        onChanged={refresh}
+                                        onRelink={() => setRelink(true)}
+                                    />
+                                )}
+                                <div className="actions">
+                                    <button type="button" className="secondary" onClick={() => setPage('settings')}>
+                                        {t('Настройки', 'Settings')}
+                                    </button>
+                                    <button type="button" className="secondary" onClick={() => change({ advanced: true })}>
+                                        {t('Полный вид', 'Full view')}
+                                    </button>
+                                    <small>
+                                        {t(
+                                            'Журнал, свои правила для сайтов, другие DNS и остальное',
+                                            'Log, your own site rules, other DNS and more',
+                                        )}
+                                    </small>
+                                </div>
+                            </>
+                        )}
                     </PageBoundary>
                 </div>
             </main>
@@ -135,6 +162,7 @@ export default function App({ initial }: { initial: Preferences }) {
                 page={page}
                 version={version}
                 linked={state.linked}
+                update={update}
                 preferences={preferences}
                 onPreferences={change}
                 onSelect={select}
