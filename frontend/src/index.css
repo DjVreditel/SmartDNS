@@ -489,6 +489,14 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
     align-self: center;
 }
 
+.notice:not(:has(.notice-text > div)) {
+    align-items: center;
+}
+
+.notice:not(:has(.notice-text > div)) > svg {
+    margin-top: 0;
+}
+
 .stop {
     position: relative;
     display: flex;

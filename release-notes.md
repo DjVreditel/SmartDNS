@@ -1,5 +1,9 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.6:
+
+- a one-line notice, such as the one about a new version, is centered vertically again
+
 New in 1.5.5:
 
 - the settings page links to the program's page on GitHub
@@ -71,6 +75,10 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.6:
+
+- однострочное уведомление, например о новой версии, снова выровнено по центру
 
 Что нового в 1.5.5:
 
