@@ -1,5 +1,9 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.2:
+
+- the hint under "Block ads" no longer mentions adult sites
+
 New in 1.5.1:
 
 - the simple view has a "Settings" button: settings and updates open right there. "All settings" is now called "Full view"
@@ -51,6 +55,10 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.2:
+
+- подсказка под «Убирать рекламу» больше не упоминает сайты для взрослых
 
 Что нового в 1.5.1:
 

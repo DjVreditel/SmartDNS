@@ -38,8 +38,8 @@ export default function AdsCard({ settings, onSave, onMore }: AdsCardProps) {
             )}
             <button type="button" className="link" onClick={onMore}>
                 {t(
-                    'Другие списки: вирусы, сайты для взрослых, обход блокировок',
-                    'More lists: malware, adult sites, unblocking',
+                    'Другие списки: вирусы, обход блокировок',
+                    'More lists: malware, unblocking',
                 )}
             </button>
         </section>
