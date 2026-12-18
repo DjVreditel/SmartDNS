@@ -131,6 +131,10 @@ func (a *App) OpenPortal() error {
 	return nil
 }
 
+func (a *App) OpenGitHub() {
+	runtime.BrowserOpenURL(a.ctx, "https://github.com/DjVreditel/SmartDNS")
+}
+
 func (a *App) TryOpen(name string) (Opened, error) {
 	var state system.State
 	if err := system.Call("/state", system.Command{}, &state); err != nil {

@@ -837,6 +837,11 @@ input:not([type='checkbox'], [type='radio']):focus-visible {
     overflow-wrap: anywhere;
 }
 
+.server .link {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
 .secondary.large {
     height: 44px;
     padding: 0 20px;

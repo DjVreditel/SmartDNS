@@ -229,6 +229,7 @@ export interface Backend {
     FilterLists(): Promise<CatalogList[]>;
     TryOpen(name: string): Promise<Opened>;
     OpenPortal(): Promise<void>;
+    OpenGitHub(): Promise<void>;
     NewVersion(): Promise<string>;
     Update(): Promise<void>;
     Copy(text: string): Promise<void>;

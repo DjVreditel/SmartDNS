@@ -131,8 +131,10 @@ export default function Settings({
                     <small role="status">
                         {update.found && t(`Можно обновить до ${update.found}`, `You can update to ${update.found}`)}
                         {update.found === '' && t('У вас последняя версия', 'You have the latest version')}
-                        {update.found === undefined && t('Новые версии выходят на GitHub', 'New versions come out on GitHub')}
                     </small>
+                    <button type="button" className="link" onClick={() => backend.OpenGitHub()}>
+                        {t('Страница программы на GitHub', 'Program page on GitHub')}
+                    </button>
                 </div>
                 <button
                     type="button"
