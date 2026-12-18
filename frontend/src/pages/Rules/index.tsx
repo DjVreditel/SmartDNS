@@ -69,8 +69,8 @@ export default function Rules({ state, settings, initial, onSave }: RulesProps) 
         <>
             <PageHeader title={t('Правила', 'Rules')}>
                 {t(
-                    'Здесь можно проверить, как открывается сайт, запретить его или открывать по-своему. Обычно менять ничего не нужно.',
-                    'Check how a site opens, block it or open it your own way. Usually you do not need to change anything.',
+                    'Здесь можно проверить, как открывается сайт, запретить его или открывать по-своему.',
+                    'Check how a site opens, block it or open it your own way.',
                 )}
             </PageHeader>
             <form className="check" onSubmit={submit}>

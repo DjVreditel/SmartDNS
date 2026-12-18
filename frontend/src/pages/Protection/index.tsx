@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import Notice from 'shared/components/Notice';
 import { locale, t } from 'shared/helpers/language';
 import { useAction } from 'shared/hooks/useAction';
@@ -49,7 +50,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
             <header className="status">
                 <div role="status">
                     <h1>{title}</h1>
-                    <p>{text}</p>
+                    {text && <p>{text}</p>}
                 </div>
                 <input
                     type="checkbox"
@@ -76,12 +77,11 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     title={t(`Вышла версия ${update.found}`, `Version ${update.found} is out`)}
                     action={
                         <button type="button" className="secondary" disabled={update.busy} onClick={update.install}>
+                            {update.busy && <LoaderCircle className="spin" size={16} strokeWidth={1.5} />}
                             {update.busy ? t('Обновляю', 'Updating') : t('Обновить', 'Update')}
                         </button>
                     }
-                >
-                    {t('Настройки сохранятся, окно откроется снова само.', 'Your settings stay, the window reopens by itself.')}
-                </Notice>
+                />
             )}
             {!simple && state.linked && settings.default.action !== 'smart' && (
                 <Notice kind="warn" title={t('Сайты из списка идут мимо сервера', 'Listed sites bypass your server')}>

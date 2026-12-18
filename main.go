@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "1.5.2"
+	version = "1.5.3"
 	idYes   = 6
 )
 

@@ -35,8 +35,8 @@ export default function AskPrograms({ settings, onSave, onDone }: AskProgramsPro
                 </h2>
                 <p>
                     {t(
-                        'Claude, ChatGPT, Spotify и похожие сервисы открываются через ваш сервер. Если он перестанет отвечать или вы поставите Smart DNS на паузу, они пойдут напрямую и увидят ваш настоящий IP-адрес. Выберите такие программы, и в это время у них просто не будет интернета. Остальные программы работают как обычно.',
-                        'Claude, ChatGPT, Spotify and similar services open through your server. If it stops answering or you pause Smart DNS, they go direct and see your real IP address. Choose these programs, and they will have no internet during that time. Other programs work as usual.',
+                        'Claude, ChatGPT, Spotify и похожие сервисы открываются через ваш сервер. Если он перестанет отвечать или вы поставите Smart DNS на паузу, они пойдут напрямую и увидят ваш настоящий IP-адрес. Выбранные программы в это время останутся без интернета. Остальные программы работают как обычно.',
+                        'Claude, ChatGPT, Spotify and similar services open through your server. If it stops answering or you pause Smart DNS, they go direct and see your real IP address. Programs you choose stay offline during that time. Other programs work as usual.',
                     )}
                 </p>
             </section>

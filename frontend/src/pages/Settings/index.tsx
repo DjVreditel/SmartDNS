@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import Field from 'shared/components/Field';
 import Notice from 'shared/components/Notice';
 import PageHeader from 'shared/components/PageHeader';
@@ -72,8 +73,8 @@ export default function Settings({
                     onChange={visible => onPreferences({ hideTray: !visible })}
                 >
                     {t(
-                        'Через него удобно ставить паузу. Если скрыть значок, Smart DNS продолжит работать, но не предупредит, что сервер перестал отвечать',
-                        'It is a quick way to pause. If you hide it, Smart DNS keeps working but will not warn you when the server stops answering',
+                        'Из него можно поставить паузу. Если скрыть значок, Smart DNS продолжит работать, но не предупредит, что сервер перестал отвечать',
+                        'Use it to pause. If you hide it, Smart DNS keeps working but will not warn you when the server stops answering',
                     )}
                 </Toggle>
                 <Toggle
@@ -103,10 +104,7 @@ export default function Settings({
                 <h2>{t('Сохранять журнал на диск', 'Save the log to disk')}</h2>
                 <Field
                     label={t('Что сохранять', 'What to save')}
-                    hint={t(
-                        'Пригодится, если нужно разобраться в неполадке. Файлы хранятся 30 дней',
-                        'Useful for looking into a problem. Files are kept for 30 days',
-                    )}
+                    hint={t('Файлы хранятся 30 дней', 'Files are kept for 30 days')}
                 >
                     <Select
                         value={settings.fileLog}
@@ -142,7 +140,14 @@ export default function Settings({
                     disabled={update.busy}
                     onClick={update.found ? update.install : update.check}
                 >
-                    {update.found ? t('Обновить', 'Update') : t('Проверить обновления', 'Check for updates')}
+                    {update.busy && <LoaderCircle className="spin" size={18} strokeWidth={1.5} />}
+                    {update.busy
+                        ? update.found
+                            ? t('Обновляю', 'Updating')
+                            : t('Проверяю', 'Checking')
+                        : update.found
+                          ? t('Обновить', 'Update')
+                          : t('Проверить обновления', 'Check for updates')}
                 </button>
             </section>
             <section className="card server">

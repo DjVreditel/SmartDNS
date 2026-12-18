@@ -139,7 +139,7 @@ func ready() {
 			notify(prefs.T("Сеть просит войти", "The network asks you to sign in"), prefs.T("Откройте Smart DNS, чтобы попасть на страницу входа", "Open Smart DNS to get to the sign-in page"))
 		}
 		if s.On && s.Health == core.Up && last == core.Down {
-			notify(prefs.T("Сервер снова отвечает", "The server is answering again"), prefs.T("Всё работает как обычно", "Everything works as usual"))
+			notify(prefs.T("Сервер снова отвечает", "The server is answering again"), prefs.T("Сайты из списка снова открываются через него", "Listed sites open through it again"))
 		}
 		last = s.Health
 	}

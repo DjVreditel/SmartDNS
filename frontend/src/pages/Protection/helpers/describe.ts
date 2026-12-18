@@ -10,8 +10,8 @@ export interface Look {
 
 const WITHOUT_SERVER: Record<Mode, Text> = {
     protect: [
-        'Сайты из списка временно закрыты, чтобы они не увидели ваш IP-адрес. Остальные работают. Делать ничего не нужно: Smart DNS подключится сам',
-        "Listed sites are blocked for now so they don't see your IP address. The rest work. You don't have to do anything: Smart DNS will reconnect by itself",
+        'Сайты из списка временно закрыты, чтобы они не увидели ваш IP-адрес. Остальные работают. Smart DNS подключится сам',
+        "Listed sites are blocked for now so they don't see your IP address. The rest work. Smart DNS will reconnect by itself",
     ],
     lock: [
         'Весь интернет закрыт, пока сервер не ответит: так выбрано в настройке ниже. Домашняя сеть работает',
@@ -94,7 +94,7 @@ export function describe(state: State, hasClosed: boolean): Look {
             return {
                 tone: 'wait',
                 title: t('Подключаюсь к серверу', 'Connecting to the server'),
-                text: t('Обычно это занимает пару секунд', 'This usually takes a couple of seconds'),
+                text: '',
             };
         case 'offline':
             return {

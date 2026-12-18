@@ -48,8 +48,8 @@ export default function Lists({ settings, linked, locked, onSave }: ListsProps) 
         <>
             <PageHeader title={t('Списки сайтов', 'Site lists')}>
                 {t(
-                    'Готовые списки, которые собирают и обновляют другие люди. Включите нужный, и программа будет сама скачивать свежую версию.',
-                    'Ready-made lists that other people collect and keep up to date. Turn one on, and the program downloads new versions by itself.',
+                    'Списки сайтов, которые ведут другие люди. Включённые списки программа обновляет сама.',
+                    'Lists of sites kept by other people. The program updates the ones you turn on.',
                 )}
             </PageHeader>
             <section className="card list">
@@ -129,8 +129,8 @@ export default function Lists({ settings, linked, locked, onSave }: ListsProps) 
                     </header>
                     <p>
                         {t(
-                            'Сайты из этих списков откроются через ваш сервер на всех устройствах, которые к нему подключены. Сервер скачивает список за минуту-две, потом обновляет его сам. Если список не нужен или не работает, выключите его здесь.',
-                            'Sites from these lists open through your server on every device connected to it. The server downloads a list in a minute or two, then keeps it up to date. If you do not need a list or it does not work, turn it off here.',
+                            'Сайты из этих списков откроются через ваш сервер на всех устройствах, которые к нему подключены. Сервер скачивает список за минуту-две, потом обновляет его сам.',
+                            'Sites from these lists open through your server on every device connected to it. The server downloads a list in a minute or two, then keeps it up to date.',
                         )}
                     </p>
                     {editing?.supported && !editing.canEdit && (

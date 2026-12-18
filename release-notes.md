@@ -1,5 +1,10 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.3:
+
+- the update button next to the version shows a spinner while it works, and the button in settings says "Checking" or "Updating"
+- shorter hints: phrases that said nothing are gone
+
 New in 1.5.2:
 
 - the hint under "Block ads" no longer mentions adult sites
@@ -55,6 +60,11 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.3:
+
+- кнопка обновления возле версии крутится, пока идёт обновление, а кнопка в настройках пишет «Проверяю» или «Обновляю»
+- подсказки стали короче: убраны фразы, которые ничего не сообщали
 
 Что нового в 1.5.2:
 

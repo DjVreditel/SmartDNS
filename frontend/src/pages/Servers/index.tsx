@@ -42,8 +42,8 @@ export default function Servers({ settings, onSave }: ServersProps) {
         <>
             <PageHeader title={t('Другие DNS', 'Other DNS')}>
                 {t(
-                    'Обычно этот раздел не нужен. Добавьте сюда, например, рабочий DNS или NextDNS и выберите его в правиле для нужных сайтов. Если сделать другой DNS основным, через него пойдут все сайты без своего правила, и сервер Smart DNS перестанет их открывать.',
-                    'Most people do not need this page. Add your work DNS or NextDNS here and choose it in a rule for the sites you want. If you make another DNS the main one, it handles every site without its own rule, and the Smart DNS server stops opening them.',
+                    'Добавьте сюда, например, рабочий DNS или NextDNS и выберите его в правиле для нужных сайтов. Если сделать другой DNS основным, через него пойдут все сайты без своего правила, и сервер Smart DNS перестанет их открывать.',
+                    'Add your work DNS or NextDNS here and choose it in a rule for the sites you want. If you make another DNS the main one, it handles every site without its own rule, and the Smart DNS server stops opening them.',
                 )}
             </PageHeader>
             {error && <Notice kind="bad">{error}</Notice>}

@@ -1,5 +1,16 @@
 import { Fragment } from 'react';
-import { CircleArrowUp, Globe, Layers, ListTree, Minimize2, ScrollText, Server, Settings, ShieldCheck } from 'lucide-react';
+import {
+    CircleArrowUp,
+    Globe,
+    Layers,
+    ListTree,
+    LoaderCircle,
+    Minimize2,
+    ScrollText,
+    Server,
+    Settings,
+    ShieldCheck,
+} from 'lucide-react';
 import type { Preferences } from 'shared/services/types';
 import type { Update } from 'shared/hooks/useUpdate';
 import { t } from 'shared/helpers/language';
@@ -56,11 +67,24 @@ export default function Rail({ page, version, linked, update, preferences, onPre
                     <button
                         type="button"
                         disabled={update.busy}
-                        title={t(`Обновить до ${update.found}`, `Update to ${update.found}`)}
-                        aria-label={t(`Обновить до ${update.found}`, `Update to ${update.found}`)}
+                        title={
+                            update.busy
+                                ? t('Обновляю', 'Updating')
+                                : t(`Обновить до ${update.found}`, `Update to ${update.found}`)
+                        }
+                        aria-label={
+                            update.busy
+                                ? t('Обновляю', 'Updating')
+                                : t(`Обновить до ${update.found}`, `Update to ${update.found}`)
+                        }
+                        aria-busy={update.busy}
                         onClick={update.install}
                     >
-                        <CircleArrowUp size={18} strokeWidth={1.5} />
+                        {update.busy ? (
+                            <LoaderCircle className="spin" size={18} strokeWidth={1.5} />
+                        ) : (
+                            <CircleArrowUp size={18} strokeWidth={1.5} />
+                        )}
                     </button>
                 )}
             </div>
