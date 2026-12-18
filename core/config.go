@@ -204,12 +204,12 @@ func (s Settings) Check() error {
 	for _, app := range s.Apps {
 		if app.Preset != "" {
 			if _, ok := FindPreset(app.Preset); !ok {
-				return errors.New("Эта версия Smart DNS не знает такого набора программ")
+				return errors.New("Эта версия Smart DNS не поддерживает набор программ из файла. Обновите Smart DNS")
 			}
 			continue
 		}
 		if len(app.Path) > 1024 || !programPath.MatchString(app.Path) {
-			return errors.New("Выберите файл программы .exe на диске этого компьютера")
+			return errors.New("Выберите файл программы .exe")
 		}
 	}
 	switch s.ListUpdate {

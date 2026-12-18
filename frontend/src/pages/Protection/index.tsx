@@ -112,8 +112,8 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     </button>
                     <small>
                         {t(
-                            'На паузе сайты открываются без сервера. Потом Smart DNS включится сам',
-                            'While paused, sites open without the server. Then Smart DNS turns on by itself',
+                            'На паузе сайты открываются напрямую. Потом Smart DNS включится сам',
+                            'While paused, sites open directly. Then Smart DNS turns on by itself',
                         )}
                     </small>
                 </div>
@@ -144,7 +144,7 @@ export default function Protection({ state, settings, update, onSave, onChanged,
                     }
                 >
                     {t(
-                        'В браузере включён «Безопасный DNS», поэтому сайты из списка открываются мимо вашего сервера. Нажмите «Исправить» и перезапустите браузер. Он напишет, что им управляет организация, так и должно быть.',
+                        'В браузере включён «Безопасный DNS», поэтому сайты из списка открываются мимо вашего сервера. Нажмите «Исправить» и перезапустите браузер. Он напишет, что им управляет организация: так и должно быть.',
                         'Secure DNS is on in the browser, so listed sites open past your server. Click "Fix" and restart the browser. It will say that your organization manages it. That is expected.',
                     )}
                 </Notice>

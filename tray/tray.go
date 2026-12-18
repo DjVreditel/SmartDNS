@@ -48,7 +48,7 @@ func describe(s core.State, err error) look {
 func consequence(mode core.Mode) string {
 	switch mode {
 	case core.Normal:
-		return prefs.T("Сайты открываются без сервера и видят ваш IP-адрес", "Sites open without the server and see your IP address")
+		return prefs.T("Сайты открываются напрямую и видят ваш IP-адрес", "Sites open directly and see your IP address")
 	case core.Lock:
 		return prefs.T("Интернет закрыт, пока сервер не ответит", "The internet is blocked until the server answers")
 	}
@@ -104,7 +104,7 @@ func ready() {
 			quarter.SetTitle(prefs.T("Пауза на 15 минут", "Pause for 15 minutes"))
 			hour.SetTitle(prefs.T("Пауза на час", "Pause for an hour"))
 			resume.SetTitle(prefs.T("Включить Smart DNS", "Turn on Smart DNS"))
-			quit.SetTitle(prefs.T("Скрыть значок, Smart DNS продолжит работать", "Hide the icon, Smart DNS keeps working"))
+			quit.SetTitle(prefs.T("Скрыть значок: Smart DNS продолжит работать", "Hide the icon: Smart DNS keeps working"))
 		}
 		var s system.State
 		err := system.Call("/state", system.Command{}, &s)

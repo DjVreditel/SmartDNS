@@ -7,10 +7,10 @@ export type Filter = 'all' | 'server' | 'direct' | 'closed';
 export const WAYS: Record<Via, { icon: LucideIcon; title: Text; group: Filter }> = {
     server: { icon: Server, title: ['Через сервер', 'Through the server'], group: 'server' },
     custom: { icon: Server, title: ['Через другой DNS', 'Through another DNS'], group: 'server' },
-    direct: { icon: ArrowRight, title: ['Без сервера', 'Without the server'], group: 'direct' },
+    direct: { icon: ArrowRight, title: ['Напрямую', 'Direct'], group: 'direct' },
     fallback: {
         icon: ArrowRight,
-        title: ['Без сервера: он не ответил', 'Without the server: it did not answer'],
+        title: ['Напрямую: сервер не ответил', 'Direct: the server did not answer'],
         group: 'direct',
     },
     local: { icon: House, title: ['Домашняя сеть', 'Home network'], group: 'direct' },
@@ -22,6 +22,6 @@ export const WAYS: Record<Via, { icon: LucideIcon; title: Text; group: Filter }>
 export const FILTERS: { id: Filter; title: Text }[] = [
     { id: 'all', title: ['Все', 'All'] },
     { id: 'server', title: ['Через сервер', 'Via server'] },
-    { id: 'direct', title: ['Без сервера', 'No server'] },
+    { id: 'direct', title: ['Напрямую', 'Direct'] },
     { id: 'closed', title: ['Закрытые', 'Blocked'] },
 ];

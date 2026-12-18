@@ -35,21 +35,21 @@ export default function AskPrograms({ settings, onSave, onDone }: AskProgramsPro
                 </h2>
                 <p>
                     {t(
-                        'Claude, ChatGPT, Spotify и похожие сервисы открываются через ваш сервер. Если он перестанет отвечать или вы поставите Smart DNS на паузу, они пойдут напрямую и увидят ваш настоящий IP-адрес. Выбранные программы в это время останутся без интернета. Остальные программы работают как обычно.',
-                        'Claude, ChatGPT, Spotify and similar services open through your server. If it stops answering or you pause Smart DNS, they go direct and see your real IP address. Programs you choose stay offline during that time. Other programs work as usual.',
+                        'Claude, ChatGPT, Spotify и похожие сервисы открываются через ваш сервер. Если он перестанет отвечать или вы поставите Smart DNS на паузу, они пойдут напрямую и увидят ваш IP-адрес. Выбранные программы в это время останутся без интернета. Остальные программы работают как обычно.',
+                        'Claude, ChatGPT, Spotify and similar services open through your server. If it stops answering or you pause Smart DNS, they go direct and see your IP address. Programs you choose stay offline during that time. Other programs work as usual.',
                     )}
                 </p>
             </section>
             <div className="actions">
                 <button type="button" className="primary large" onClick={() => setChoosing(true)}>
-                    {t('Да, выбрать программы', 'Yes, choose programs')}
+                    {t('Выбрать программы', 'Choose programs')}
                 </button>
                 <button type="button" className="secondary large" onClick={onDone}>
-                    {t('Нет, не нужно', 'No, thanks')}
+                    {t('Не нужно', 'Skip')}
                 </button>
             </div>
             <p className="footnote">
-                {t('Список можно поменять потом на главном экране.', 'You can change the list later on the main screen.')}
+                {t('Список можно изменить позже на странице «Главная»', 'You can change the list later on the Home page')}
             </p>
             {choosing && <AddPrograms added={settings.apps} presets={presets} onAdd={add} onClose={() => setChoosing(false)} />}
         </div>

@@ -44,8 +44,8 @@ export default function AddPrograms({ added, presets, onAdd, onClose }: AddProgr
         {
             title: t('Другие запущенные программы', 'Other running programs'),
             hint: t(
-                'Без интернета останется только сам файл программы. Её сайты в браузере будут открываться.',
-                'Only the program file itself goes offline. Its sites still open in a browser.',
+                'Интернет пропадёт только у самой программы. Её сайты в браузере будут открываться',
+                'Only the program itself goes offline. Its sites still open in a browser',
             ),
             items: running.filter(program => !isInside(program, presets)).map(program => ({ program, text: program.path })),
         },
@@ -134,7 +134,7 @@ export default function AddPrograms({ added, presets, onAdd, onClose }: AddProgr
                 {!shown.length && (
                     <p>
                         {t(
-                            'Не нашлось. Запустите программу и откройте это окно снова или нажмите «Найти программу на диске».',
+                            'Ничего не нашлось. Запустите программу и откройте это окно снова или нажмите «Найти программу на диске».',
                             'Nothing found. Start the program and open this window again, or click "Find a program on the disk".',
                         )}
                     </p>

@@ -31,13 +31,13 @@ export default function Stopped({ onDone }: { onDone: () => Promise<void> }) {
                     disabled={busy}
                     onClick={() => run(() => backend.StopService())}
                 >
-                    {t('Пользоваться интернетом без него', 'Use the internet without it')}
+                    {t('Пользоваться интернетом без Smart DNS', 'Use the internet without Smart DNS')}
                 </button>
             </div>
             <p className="footnote">
                 {t(
-                    'Вторая кнопка снимет все запреты, и интернет станет таким, как до установки. Smart DNS включится снова, когда вы нажмёте «Запустить Smart DNS» или перезагрузите компьютер.',
-                    'The second button removes all blocks, and the internet works as it did before the installation. Smart DNS turns on again when you click "Start Smart DNS" or restart the computer.',
+                    'Кнопка «Пользоваться интернетом без Smart DNS» снимет все запреты, и интернет станет таким, как до установки. Smart DNS включится снова, когда вы нажмёте «Запустить Smart DNS» или перезагрузите компьютер.',
+                    '"Use the internet without Smart DNS" removes all blocks, and the internet works as it did before the installation. Smart DNS turns on again when you click "Start Smart DNS" or restart the computer.',
                 )}
             </p>
         </div>

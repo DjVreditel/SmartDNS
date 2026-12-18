@@ -164,7 +164,7 @@ func measure(ctx context.Context, s core.Server, card, domain string) (time.Dura
 func (a *App) FetchServers(url string) ([]core.Listed, error) {
 	ctx, cancel := context.WithTimeout(a.ctx, 40*time.Second)
 	defer cancel()
-	failed := errors.New("Список не загрузился. Проверьте адрес и интернет")
+	failed := errors.New("Список не скачался. Проверьте адрес и интернет")
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil || request.URL.Scheme != "https" {
 		return nil, translated(errors.New("Адрес списка должен начинаться с https://"))

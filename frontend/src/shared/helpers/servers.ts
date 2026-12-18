@@ -37,7 +37,7 @@ export const serverOptions = ({ servers, pools }: Settings) => [
             title: `${name} (${PROTOCOLS[protocol].short})`,
             group: t('Серверы', 'Servers'),
         })),
-    ...pools.map(({ id, name }) => ({ id, title: name, group: t('Пулы', 'Pools') })),
+    ...pools.map(({ id, name }) => ({ id, title: name, group: t('Группы', 'Groups') })),
 ];
 
 export const nameOf = ({ servers, pools }: Settings, id: string) =>

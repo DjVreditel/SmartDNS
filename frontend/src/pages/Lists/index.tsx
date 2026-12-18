@@ -110,7 +110,7 @@ export default function Lists({ settings, linked, locked, onSave }: ListsProps) 
                 <Field
                     label={t('Когда обновлять списки', 'When to update the lists')}
                     hint={t(
-                        'Для списков на этом компьютере. Если выбрать открытие программы, обновление будет не чаще раза в час',
+                        'Для списков на этом компьютере. Если выбрать «Когда я открываю программу», обновление будет не чаще раза в час',
                         'For the lists on this computer. When set to opening the program, updates happen at most once an hour',
                     )}
                 >
@@ -142,8 +142,8 @@ export default function Lists({ settings, linked, locked, onSave }: ListsProps) 
                             )}
                         >
                             {t(
-                                'Это разрешает владелец сервера в панели Telegram: «Подключения», этот компьютер, «Менять список сайтов из программы».',
-                                'The server owner allows it in the Telegram panel: «Подключения» (connections), this computer, «Менять список сайтов из программы» (change the site list from the program).',
+                                'Это разрешает владелец сервера в панели бота Smart DNS: «Подключения», этот компьютер, «Менять список сайтов из программы»',
+                                'The server owner allows it in the Smart DNS bot panel: «Подключения» (connections), this computer, «Менять список сайтов из программы» (change the site list from the program).',
                             )}
                         </Notice>
                     )}
@@ -153,8 +153,8 @@ export default function Lists({ settings, linked, locked, onSave }: ListsProps) 
                             title={t('Сервер пока не умеет подключать списки', 'The server cannot add lists yet')}
                         >
                             {t(
-                                'Владельцу сервера нужно обновить Smart DNS на сервере.',
-                                'The server owner needs to update Smart DNS on the server.',
+                                'Попросите владельца сервера обновить Smart DNS на сервере',
+                                'Ask the server owner to update Smart DNS on the server',
                             )}
                         </Notice>
                     )}

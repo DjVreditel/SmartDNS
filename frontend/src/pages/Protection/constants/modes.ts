@@ -28,8 +28,8 @@ export const MODES: ModeText[] = [
         id: 'normal',
         title: ['Ничего не закрывать', 'Block nothing'],
         text: [
-            'Все сайты откроются без сервера, но сайты из списка увидят ваш IP-адрес',
-            'All sites open without the server, but the listed sites will see your IP address',
+            'Все сайты откроются напрямую, но сайты из списка увидят ваш IP-адрес',
+            'All sites open directly, but the listed sites will see your IP address',
         ],
     },
 ];

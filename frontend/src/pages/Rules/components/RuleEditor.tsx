@@ -120,7 +120,7 @@ export default function RuleEditor({ initial, isNew, linked, settings, onSave, o
                     <Field
                         label={t('Сайты, по одному на строке', 'Sites, one per line')}
                         hint={t(
-                            'Правило действует и на вложенные адреса вроде mail.example.com. Чтобы только на сам сайт, напишите =example.com. Можно использовать * и ?',
+                            'Правило действует и на вложенные адреса вроде mail.example.com. Чтобы только на сам сайт, напишите =example.com. Поддерживаются * и ?',
                             'A rule also covers nested addresses such as mail.example.com. For the site alone, type =example.com. You can use * and ?',
                         )}
                     >

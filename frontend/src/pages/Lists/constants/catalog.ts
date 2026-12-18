@@ -68,19 +68,19 @@ export const BLOCK_LISTS: ReadyList[] = [
 export const SERVER_LISTS: ReadyList[] = [
     {
         id: 'geoblock',
-        title: ['Сайты, закрытые для России', 'Sites closed to Russia'],
+        title: ['Сервисы, закрытые для вашего региона', 'Services closed to your region'],
         text: [
-            'ChatGPT и другие сервисы, которые сами не пускают пользователей из России',
-            'ChatGPT and other services that refuse users from Russia themselves',
+            'ChatGPT и другие сервисы, которые сами не пускают пользователей из вашего региона',
+            'ChatGPT and other services that refuse users from your region themselves',
         ],
         url: `${ITDOG}Categories/geoblock.lst`,
     },
     {
         id: 'blocked',
-        title: ['Заблокированные в России сайты', 'Sites blocked in Russia'],
+        title: ['Заблокированные сайты', 'Blocked sites'],
         text: [
-            'Популярные сайты и мессенджеры, которые заблокировал Роскомнадзор',
-            'Popular sites and messengers blocked by Roskomnadzor',
+            'Популярные сайты и мессенджеры, которые закрыли провайдеры',
+            'Popular sites and messengers blocked by internet providers',
         ],
         url: `${ITDOG}Categories/block.lst`,
     },
@@ -129,7 +129,7 @@ export const SERVER_LISTS: ReadyList[] = [
     {
         id: 'news',
         title: ['Новости', 'News'],
-        text: ['Новостные сайты, заблокированные в России', 'News sites blocked in Russia'],
+        text: ['Заблокированные новостные сайты', 'Blocked news sites'],
         url: `${ITDOG}Categories/news.lst`,
     },
     {

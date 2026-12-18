@@ -131,7 +131,7 @@ export default function Sites({ locked, onSite }: SitesProps) {
             )}
             <section className="card list sites" aria-busy={busy}>
                 <header>
-                    <h2>{isListed ? sitesCount(found.length) : t('Открываются без сервера', 'Open without the server')}</h2>
+                    <h2>{isListed ? sitesCount(found.length) : t('Открываются напрямую', 'Open directly')}</h2>
                     {isListed && sites && sites.checkedAt > 0 && (
                         <small>
                             {t(`Обновлён в ${exactClock(sites.checkedAt)}`, `Updated at ${exactClock(sites.checkedAt)}`)}
@@ -184,8 +184,8 @@ export default function Sites({ locked, onSite }: SitesProps) {
                                     title={
                                         isListed
                                             ? t(
-                                                  'Убрать: сайт будет открываться без сервера',
-                                                  'Remove: the site will open without the server',
+                                                  'Убрать: сайт будет открываться напрямую',
+                                                  'Remove: the site will open directly',
                                               )
                                             : t('Вернуть в список', 'Put back on the list')
                                     }

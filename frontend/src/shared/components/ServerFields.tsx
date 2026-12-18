@@ -127,8 +127,8 @@ export default function ServerFields({ value, relays = false, onChange }: Server
                 hint={
                     encrypted
                         ? t(
-                              'Можно не заполнять, Windows найдёт адрес сама',
-                              'You can leave this empty, Windows finds the address itself',
+                              'Можно не заполнять: Windows найдёт адрес сама',
+                              'You can leave this empty: Windows finds the address itself',
                           )
                         : undefined
                 }
@@ -204,7 +204,7 @@ export default function ServerFields({ value, relays = false, onChange }: Server
             </details>
             <div className="measure">
                 <button type="button" className="secondary" onClick={check}>
-                    {t('Проверить, отвечает ли', 'Check if it answers')}
+                    {t('Проверить, отвечает ли сервер', 'Check if the server answers')}
                 </button>
                 <span role="status">{rtt}</span>
             </div>

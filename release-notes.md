@@ -1,5 +1,12 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.4:
+
+- sites that skip the server are now marked "Direct" everywhere: in the log, rules and hints
+- if the server stalls, the retry opens a new connection instead of waiting on the stuck one, so fewer sites get blocked by mistake
+- the lists no longer name countries
+- interface text is clearer: buttons say what they do, and errors say what to do next
+
 New in 1.5.3:
 
 - the update button next to the version shows a spinner while it works, and the button in settings says "Checking" or "Updating"
@@ -60,6 +67,13 @@ Tested on Windows 11. It has not been tested on Windows 10 or together with othe
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.4:
+
+- сайты, которые идут мимо сервера, теперь везде называются «Напрямую»: в журнале, правилах и подсказках
+- если сервер завис, повторный запрос идёт по новому соединению, а не ждёт в старом, поэтому сайты реже закрываются по ошибке
+- в списках больше нет названий стран
+- тексты в программе стали понятнее: кнопки называют действие, а ошибки говорят, что делать
 
 Что нового в 1.5.3:
 

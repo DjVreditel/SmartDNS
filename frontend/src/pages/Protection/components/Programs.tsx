@@ -43,7 +43,7 @@ export default function Programs({ programs, closed, onSave }: ProgramsProps) {
                           'Everything on this list is offline now. It comes back by itself when Smart DNS is on and the server answers.',
                       )
                     : t(
-                          'Выберите программы и сайты, например Claude или Spotify. Если сервер не отвечает, а также на паузе и при выключенном Smart DNS, интернета у них не будет. На остальные программы это не влияет.',
+                          'Выберите программы и сайты, например Claude или Spotify. Если сервер не отвечает, Smart DNS на паузе или выключен, интернета у них не будет. На остальные программы это не влияет.',
                           'Choose programs and sites, for example Claude or Spotify. They go offline when the server does not answer and while Smart DNS is paused or off. Other programs are not affected.',
                       )}
             </p>
@@ -69,8 +69,8 @@ export default function Programs({ programs, closed, onSave }: ProgramsProps) {
                                 disabled={busy}
                                 aria-label={t(`Убрать ${program.name}`, `Remove ${program.name}`)}
                                 title={t(
-                                    'Убрать из списка: сможет работать и без Smart DNS',
-                                    'Remove from the list: it can then work without Smart DNS',
+                                    'Убрать из списка: программа будет работать и без Smart DNS',
+                                    'Remove from the list: the program will work without Smart DNS too',
                                 )}
                                 onClick={() => remove(program)}
                             >

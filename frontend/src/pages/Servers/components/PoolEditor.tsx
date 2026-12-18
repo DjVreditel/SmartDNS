@@ -56,7 +56,7 @@ export default function PoolEditor({ initial, isNew, usedIn, servers, onSave, on
         >
             <p>
                 {t(
-                    'Каждый раз отвечает случайный сервер из группы, а если он молчит, то другой. Добавьте ретранслятор к серверам DNSCrypt, и они не узнают ваш IP-адрес.',
+                    'Каждый раз отвечает случайный сервер из группы, а если он не отвечает, то другой. Добавьте ретранслятор к серверам DNSCrypt, и они не узнают ваш IP-адрес.',
                     'A random server from the group answers each time, or another one if it is silent. Add a relay to DNSCrypt servers and they will not learn your IP address.',
                 )}
             </p>

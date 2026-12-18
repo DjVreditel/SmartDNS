@@ -20,13 +20,13 @@ const BROKEN: Record<Exclude<Opened['stage'], ''>, Text> = {
 
 export function openedText({ stage, status, viaServer, ms }: Opened): { kind: 'good' | 'warn' | 'bad'; text: string } {
     if (stage) return { kind: 'bad', text: t(...BROKEN[stage]) };
-    const path = viaServer ? t('через сервер', 'through the server') : t('без сервера', 'without the server');
+    const path = viaServer ? t('через сервер', 'through the server') : t('напрямую', 'directly');
     if (status === 403 || status === 451)
         return {
             kind: 'warn',
             text: t(
-                `Сайт отвечает ${path}, но отказал в доступе, код ${status}. Так бывает при проверке на робота, в браузере он может открыться.`,
-                `The site answers ${path} but refused access, code ${status}. Bot checks do this, it may still open in a browser.`,
+                `Сайт отвечает ${path}, но отказывает в доступе, код ${status}. Так бывает при проверке на робота: в браузере сайт может открыться.`,
+                `The site answers ${path} but refuses access, code ${status}. Bot checks do this: it may still open in a browser.`,
             ),
         };
     if (status >= 500)

@@ -28,23 +28,25 @@ type upstream struct {
 	ip     func() string
 	setIP  func(string)
 	http   *http.Client
+	fresh  *http.Client
 }
 
 func newUpstream(link Link, direct Ask, ip func() string, setIP func(string), tlsConfig *tls.Config) *upstream {
 	u := &upstream{link: link, direct: direct, ip: ip, setIP: setIP}
-	u.http = &http.Client{
-		Timeout: 8 * time.Second,
-		Transport: &http.Transport{
-			DialContext:         u.dial,
-			TLSClientConfig:     tlsConfig,
-			TLSHandshakeTimeout: 4 * time.Second,
-			IdleConnTimeout:     2 * time.Minute,
-			MaxConnsPerHost:     4,
-			ForceAttemptHTTP2:   true,
-			HTTP2:               &http.HTTP2Config{SendPingTimeout: 5 * time.Second, PingTimeout: 3 * time.Second},
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	transport := &http.Transport{
+		DialContext:         u.dial,
+		TLSClientConfig:     tlsConfig,
+		TLSHandshakeTimeout: 4 * time.Second,
+		IdleConnTimeout:     2 * time.Minute,
+		MaxConnsPerHost:     4,
+		ForceAttemptHTTP2:   true,
+		HTTP2:               &http.HTTP2Config{SendPingTimeout: 5 * time.Second, PingTimeout: 3 * time.Second},
 	}
+	noRedirect := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	u.http = &http.Client{Timeout: 8 * time.Second, Transport: transport, CheckRedirect: noRedirect}
+	single := transport.Clone()
+	single.DisableKeepAlives = true
+	u.fresh = &http.Client{Timeout: 8 * time.Second, Transport: single, CheckRedirect: noRedirect}
 	return u
 }
 
@@ -93,8 +95,8 @@ func (u *upstream) ask(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
 		return nil, err
 	}
 	var r *dns.Msg
-	for range 2 {
-		if r, err = u.post(ctx, body); err == nil || errors.Is(err, ErrRevoked) || ctx.Err() != nil {
+	for _, client := range []*http.Client{u.http, u.fresh} {
+		if r, err = u.post(ctx, client, body); err == nil || errors.Is(err, ErrRevoked) || ctx.Err() != nil {
 			break
 		}
 		u.http.CloseIdleConnections()
@@ -106,7 +108,7 @@ func (u *upstream) ask(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
 	return r, nil
 }
 
-func (u *upstream) post(ctx context.Context, body []byte) (*dns.Msg, error) {
+func (u *upstream) post(ctx context.Context, client *http.Client, body []byte) (*dns.Msg, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.link.String(), bytes.NewReader(body))
@@ -115,7 +117,7 @@ func (u *upstream) post(ctx context.Context, body []byte) (*dns.Msg, error) {
 	}
 	req.Header.Set("Content-Type", "application/dns-message")
 	req.Header.Set("Accept", "application/dns-message")
-	res, err := u.http.Do(req)
+	res, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

@@ -9,8 +9,8 @@ const WITHOUT_SERVER: Record<Mode, Text> = {
         'If the server stops answering, the whole internet will be blocked.',
     ],
     normal: [
-        'Если сервер перестанет отвечать, сайт откроется без него и увидит ваш IP-адрес.',
-        'If the server stops answering, the site will open without it and see your IP address.',
+        'Если сервер перестанет отвечать, сайт откроется напрямую и увидит ваш IP-адрес.',
+        'If the server stops answering, the site will open directly and see your IP address.',
     ],
 };
 
@@ -29,8 +29,8 @@ export function explain({ name, listed, ruleName, rule, known }: Verdict, { mode
     }
     if (rule.action === 'direct' || !linked)
         return t(
-            `${source}: сайт открывается без сервера и видит ваш IP-адрес.`,
-            `${source}: the site opens without the server and sees your IP address.`,
+            `${source}: сайт открывается напрямую и видит ваш IP-адрес.`,
+            `${source}: the site opens directly and sees your IP address.`,
         );
     if (!known)
         return t(

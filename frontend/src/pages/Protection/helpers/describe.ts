@@ -18,8 +18,8 @@ const WITHOUT_SERVER: Record<Mode, Text> = {
         'The whole internet is blocked until the server answers: the setting below says so. The home network works',
     ],
     normal: [
-        'Интернет работает без сервера, и сайты из списка видят ваш IP-адрес. Smart DNS подключится сам',
-        'The internet works without the server, and listed sites see your IP address. Smart DNS will reconnect by itself',
+        'Интернет работает напрямую, и сайты из списка видят ваш IP-адрес. Smart DNS подключится сам',
+        'The internet works directly, and listed sites see your IP address. Smart DNS will reconnect by itself',
     ],
 };
 
@@ -56,12 +56,12 @@ export function describe(state: State, hasClosed: boolean): Look {
             title: t(`Smart DNS на паузе до ${clock(resumeAt)}`, `Smart DNS is paused until ${clock(resumeAt)}`),
             text: hasClosed
                 ? t(
-                      'Программы и сайты, которые вы выбрали ниже, сейчас без интернета. Остальные сайты открываются без сервера и видят ваш IP-адрес. Потом Smart DNS включится сам',
-                      'Programs and sites you chose below are offline now. Other sites open without the server and see your IP address. Smart DNS will turn back on by itself',
+                      'Программы и сайты, которые вы выбрали ниже, сейчас без интернета. Остальные сайты открываются напрямую и видят ваш IP-адрес. Потом Smart DNS включится сам',
+                      'Programs and sites you chose below are offline now. Other sites open directly and see your IP address. Smart DNS will turn back on by itself',
                   )
                 : t(
-                      'Все сайты открываются без сервера и видят ваш IP-адрес. Потом Smart DNS включится сам',
-                      'All sites open without the server and see your IP address. Smart DNS will turn back on by itself',
+                      'Все сайты открываются напрямую и видят ваш IP-адрес. Потом Smart DNS включится сам',
+                      'All sites open directly and see your IP address. Smart DNS will turn back on by itself',
                   ),
         };
     }
@@ -71,13 +71,10 @@ export function describe(state: State, hasClosed: boolean): Look {
             title: t('Smart DNS выключен', 'Smart DNS is off'),
             text: hasClosed
                 ? t(
-                      'Программы и сайты, которые вы выбрали ниже, сейчас без интернета. Остальные сайты открываются без сервера и видят ваш IP-адрес',
-                      'Programs and sites you chose below are offline now. Other sites open without the server and see your IP address',
+                      'Программы и сайты, которые вы выбрали ниже, сейчас без интернета. Остальные сайты открываются напрямую и видят ваш IP-адрес',
+                      'Programs and sites you chose below are offline now. Other sites open directly and see your IP address',
                   )
-                : t(
-                      'Все сайты открываются без сервера и видят ваш IP-адрес',
-                      'All sites open without the server and see your IP address',
-                  ),
+                : t('Все сайты открываются напрямую и видят ваш IP-адрес', 'All sites open directly and see your IP address'),
         };
     if (!linked && health !== 'offline' && health !== 'connecting' && health !== 'portal') return alone(state);
     switch (health) {
@@ -140,7 +137,7 @@ export function describe(state: State, hasClosed: boolean): Look {
 export const linkedText = ({ linked, routeCount }: State) => {
     if (!linked)
         return t(
-            'Сейчас не подключён. Через него открываются сайты, которым не нужно видеть ваш IP-адрес',
+            'Сейчас не подключён. Через него открываются сайты, которые не должны видеть ваш IP-адрес',
             'Not connected now. It opens sites that should not see your IP address',
         );
     return routeCount

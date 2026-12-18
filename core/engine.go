@@ -294,7 +294,7 @@ func (e *Engine) Backup() Backup {
 
 func (e *Engine) Restore(b Backup) error {
 	if b.Version != 1 {
-		return errors.New("Файл сделан более новой версией программы")
+		return errors.New("Файл создан в более новой версии программы. Обновите Smart DNS")
 	}
 	if err := e.SetSettings(b.Settings); err != nil {
 		return err

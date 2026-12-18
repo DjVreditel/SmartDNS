@@ -56,7 +56,7 @@ export default function App({ initial }: { initial: Preferences }) {
             title={t('Менять настройки может только администратор', 'Only an administrator can change the settings')}
             action={
                 <button type="button" className="secondary" onClick={() => backend.ReopenAsAdmin().catch(() => undefined)}>
-                    {t('Открыть от его имени', 'Open as administrator')}
+                    {t('Открыть от имени администратора', 'Open as administrator')}
                 </button>
             }
         />
@@ -144,8 +144,8 @@ export default function App({ initial }: { initial: Preferences }) {
                                     </button>
                                     <small>
                                         {t(
-                                            'Журнал, свои правила для сайтов, другие DNS и остальное',
-                                            'Log, your own site rules, other DNS and more',
+                                            'Журнал, правила для сайтов, списки и другие DNS',
+                                            'Log, site rules, lists and other DNS',
                                         )}
                                     </small>
                                 </div>

@@ -3,7 +3,7 @@ import type { Action } from 'shared/services/types';
 
 export const QUICK: { id: Action | ''; title: Text }[] = [
     { id: '', title: ['Как обычно', 'As usual'] },
-    { id: 'direct', title: ['Без сервера', 'Without the server'] },
+    { id: 'direct', title: ['Напрямую', 'Direct'] },
     { id: 'block', title: ['Запретить', 'Block'] },
 ];
 
@@ -23,7 +23,7 @@ export const ACTIONS: Record<Action, { title: Text; text: Text }> = {
         ],
     },
     direct: {
-        title: ['Без сервера', 'Without the server'],
+        title: ['Напрямую', 'Direct'],
         text: [
             'Как будто Smart DNS не установлен. Сайт увидит ваш IP-адрес',
             'As if Smart DNS were not installed. The site sees your IP address',
@@ -37,6 +37,12 @@ export const ACTIONS: Record<Action, { title: Text; text: Text }> = {
 
 export const DNSSEC = [
     { id: 'off', title: ['Не проверять', 'Do not check'] },
-    { id: 'signed', title: ['Закрывать сайты без подписи, проверяет сервер', 'Block unsigned sites, the server checks'] },
-    { id: 'validate', title: ['Закрывать сайты без подписи, проверяет программа', 'Block unsigned sites, the program checks'] },
+    {
+        id: 'signed',
+        title: ['Закрывать сайты без подписи. Подпись проверяет сервер', 'Block unsigned sites, the server checks'],
+    },
+    {
+        id: 'validate',
+        title: ['Закрывать сайты без подписи. Подпись проверяет программа', 'Block unsigned sites, the program checks'],
+    },
 ] as const;

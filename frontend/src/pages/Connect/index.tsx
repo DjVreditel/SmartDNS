@@ -106,8 +106,8 @@ export default function Connect({ relinking, linked, onDone, onClose, onAdvanced
                         <strong>{t('Отключиться от сервера', 'Disconnect from the server')}</strong>
                         <small>
                             {t(
-                                'Сайты из списка будут открываться без него и увидят ваш IP-адрес. Ваши правила останутся',
-                                'Listed sites will open without it and see your IP address. Your rules stay',
+                                'Сайты из списка будут открываться напрямую и увидят ваш IP-адрес. Ваши правила останутся',
+                                'Listed sites will open directly and see your IP address. Your rules stay',
                             )}
                         </small>
                     </div>
@@ -118,7 +118,7 @@ export default function Connect({ relinking, linked, onDone, onClose, onAdvanced
             )}
             <p className="footnote">
                 {t(
-                    'Windows спросит разрешение на изменения, нажмите «Да». Smart DNS будет работать в фоне и запускаться вместе с компьютером. Если удалить программу, интернет станет таким, как был.',
+                    'Windows спросит разрешение на изменения. Нажмите «Да». Smart DNS будет работать в фоне и запускаться вместе с компьютером. Если удалить программу, интернет станет таким, как был.',
                     'Windows will ask you to allow the changes, click "Yes". Smart DNS works in the background and starts together with the computer. If you uninstall it, the internet works as it did before.',
                 )}
             </p>

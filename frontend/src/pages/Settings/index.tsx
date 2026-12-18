@@ -50,8 +50,8 @@ export default function Settings({
         <>
             <PageHeader title={t('Настройки', 'Settings')}>
                 {t(
-                    'Это окно можно закрыть, Smart DNS продолжит работать в фоне.',
-                    'You can close this window, Smart DNS keeps working in the background.',
+                    'Окно можно закрыть: Smart DNS продолжит работать в фоне',
+                    'You can close this window: Smart DNS keeps working in the background',
                 )}
             </PageHeader>
             {error && <Notice kind="bad">{error}</Notice>}
@@ -84,7 +84,7 @@ export default function Settings({
                     onChange={on => run(() => backend.SetBrowsers(on))}
                 >
                     {t(
-                        'Выключает в них «Безопасный DNS». Действует в Chrome, Edge, Яндекс Браузере, Brave, Vivaldi и Firefox. Браузер напишет, что им управляет организация, так и должно быть',
+                        'Выключает в них «Безопасный DNS». Действует в Chrome, Edge, Яндекс Браузере, Brave, Vivaldi и Firefox. Браузер напишет, что им управляет организация: так и должно быть',
                         'Turns off their secure DNS. Works in Chrome, Edge, Yandex Browser, Brave, Vivaldi and Firefox. The browser will say that your organization manages it, that is expected',
                     )}
                 </Toggle>
@@ -155,7 +155,7 @@ export default function Settings({
                     <strong>{t('Полностью остановить Smart DNS', 'Stop Smart DNS completely')}</strong>
                     <small>
                         {t(
-                            'Интернет станет таким, как до установки, все запреты снимутся. Программы из списка «Не пускать в интернет без Smart DNS» тоже выйдут в сеть. Запустить снова можно из этого окна',
+                            'Интернет станет таким, как до установки, и все запреты снимутся. Программы из списка «Не пускать в интернет без Smart DNS» тоже выйдут в сеть. Запустить снова можно из этого окна',
                             'The internet works as it did before the installation, all blocks are lifted. Programs on the "Keep offline without Smart DNS" list go online too. You can start it again from this window',
                         )}
                     </small>

@@ -48,8 +48,8 @@ export default function Journal({ fileLog, onRule }: JournalProps) {
                 )}{' '}
                 {fileLog
                     ? t(
-                          'Копия пишется в файл, папка указана в настройках.',
-                          'A copy goes to a file, the folder is in the settings.',
+                          'Копия сохраняется в файл, папка указана в настройках',
+                          'A copy is saved to a file, the folder is in the settings',
                       )
                     : t(
                           'Записи не сохраняются на диск и исчезают после перезагрузки.',

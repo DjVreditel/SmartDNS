@@ -70,8 +70,8 @@ export default function WebImport({ onAdd, onClose }: WebImportProps) {
             </button>
             <PageHeader title={t('Готовый список серверов', 'Public list of servers')}>
                 {t(
-                    'Нажмите «Загрузить», проверьте, какие серверы отвечают быстрее, отметьте нужные и добавьте их себе.',
-                    'Click "Load", check which servers answer faster, mark the ones you need and add them.',
+                    'Нажмите «Скачать», проверьте, какие серверы отвечают быстрее, отметьте нужные и добавьте их себе.',
+                    'Click "Download", check which servers answer faster, mark the ones you need and add them.',
                 )}
             </PageHeader>
             <form
@@ -94,7 +94,7 @@ export default function WebImport({ onAdd, onClose }: WebImportProps) {
                     ))}
                 </datalist>
                 <button type="submit" className={rows.length ? 'secondary tall' : 'primary'} disabled={busy || !url.trim()}>
-                    {rows.length ? t('Загрузить заново', 'Load again') : t('Загрузить', 'Load')}
+                    {rows.length ? t('Скачать заново', 'Download again') : t('Скачать', 'Download')}
                 </button>
             </form>
             {error && <Notice kind="bad">{error}</Notice>}

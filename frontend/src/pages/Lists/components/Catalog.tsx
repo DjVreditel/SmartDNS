@@ -94,7 +94,7 @@ export default function Catalog({ failure, connected, onConnect, onClose }: Cata
             {!lists && !error && (
                 <p className="loading">
                     <LoaderCircle className="spin" size={18} strokeWidth={1.5} />
-                    {t('Загружаю каталог', 'Loading the catalog')}
+                    {t('Скачиваю каталог', 'Loading the catalog')}
                 </p>
             )}
             {lists && !found.length && <p>{t('Ничего не нашлось', 'Nothing found')}</p>}
@@ -109,8 +109,8 @@ export default function Catalog({ failure, connected, onConnect, onClose }: Cata
                                 {list.huge && (
                                     <small className="warn">
                                         {t(
-                                            'Очень большой: больше 250 тысяч адресов, программа будет занимать больше памяти',
-                                            'Very large: over 250 thousand addresses, the program will use more memory',
+                                            'Большой список: свыше 250 тысяч адресов, программа займёт больше памяти',
+                                            'Large list: over 250 thousand addresses, the program will use more memory',
                                         )}
                                     </small>
                                 )}

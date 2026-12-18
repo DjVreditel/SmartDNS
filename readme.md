@@ -19,7 +19,7 @@ Connects your computer to your own Smart DNS server and keeps your IP hidden fro
 
 ## What it does
 
-A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Spotify. All other sites open as usual, without the server. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
+A Smart DNS server routes only selected sites through itself, for example ChatGPT, Claude or Spotify. All other sites open as usual, directly. The program sends DNS queries from the whole computer to the server, so you don't have to set up each browser separately.
 
 It runs as a background service and starts with Windows. The icon next to the clock shows whether the server is answering, and you can pause the program from there. You can turn the icon off: the service keeps working, and you open the window from the Start menu when you need it.
 
@@ -81,7 +81,7 @@ Sites are blocked through DNS, so a page that is already open in the browser can
 
 The Sites page shows every address the server routes through itself, with a search. The program checks the list every minute, so a change on the server reaches your computer almost at once.
 
-The list can also be changed from the program: add a site or remove it, so that it opens without the server. The change applies to everyone who uses the server. The server owner has to allow this for your computer in the Telegram panel. By default it is off.
+The list can also be changed from the program: add a site or remove it, so that it opens directly. The change applies to everyone who uses the server. The server owner has to allow this for your computer in the Telegram panel. By default it is off.
 
 If a site doesn't open, go to Rules, type its address and click "Try to open it". The program shows whether the request went through the server and where it stopped.
 
@@ -90,13 +90,13 @@ If a site doesn't open, go to Rules, type its address and click "Try to open it"
 The Lists page connects lists of sites that other people collect and keep up to date.
 
 - **Block on this computer**: ads and trackers, a stricter ads list, malware and phishing, Windows and Office telemetry, adult sites, gambling. The lists come from [HaGeZi](https://github.com/hagezi/dns-blocklists). "Find more" searches more than a thousand lists in the [FilterLists](https://filterlists.com) catalog, and you can also paste your own `https://` link to a hosts file, a plain list of addresses or AdGuard rules like `||example.com^`
-- **Open through your server**: sites closed to Russia, sites blocked in Russia, YouTube, Meta, Discord, X, TikTok, Telegram, Google AI and more, from [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains). The list is added to the server, so it works on every device connected to it, and one click takes it off again. This needs the same right as changing the list of sites, and the latest Smart DNS on the server
+- **Open through your server**: services closed to your region, blocked sites, YouTube, Meta, Discord, X, TikTok, Telegram, Google AI and more, from [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains). The list is added to the server, so it works on every device connected to it, and one click takes it off again. This needs the same right as changing the list of sites, and the latest Smart DNS on the server
 
 The program downloads new versions of the lists on this computer once a day. On the same page you can make it every 6 or 12 hours, once a week, only when you open the program, or never. In the simple view a single switch turns on the ads list.
 
 ## Rules and DNS servers
 
-A rule sends the chosen sites to another DNS server, opens them without the server or blocks them. A rule can:
+A rule sends the chosen sites to another DNS server, opens them directly or blocks them. A rule can:
 
 - match `example.com` with its subdomains, only `=example.com`, or a mask such as `*.example.*`
 - take its sites from a text list or a hosts file
