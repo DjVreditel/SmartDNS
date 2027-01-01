@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/netip"
 	"os"
 	"slices"
@@ -19,14 +20,17 @@ var (
 	providerID = wf.ProviderID(guid("provider"))
 	sublayerID = wf.SublayerID(guid("sublayer"))
 
+	amneziaSublayerID = wf.SublayerID{Data1: 0xc78056ff, Data2: 0x2bc1, Data3: 0x4211, Data4: [8]byte{0xaa, 0xdd, 0x7f, 0x35, 0x8d, 0xef, 0x20, 0x2d}}
+
 	home = []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "224.0.0.0/4", "255.255.255.255/32",
 		"fc00::/7", "fe80::/10", "ff00::/8"}
-	ruleNames = []string{"local dns", "loopback", "service", "dns", "server", "dhcp", "home", "everything"}
+	ruleNames = []string{"local dns", "local dns under amnezia", "loopback", "service", "dns", "server", "dhcp", "home", "everything"}
 )
 
 const (
-	filesPerRule  = 100
-	alreadyExists = windows.Errno(windows.FWP_E_ALREADY_EXISTS)
+	filesPerRule    = 100
+	alreadyExists   = windows.Errno(windows.FWP_E_ALREADY_EXISTS)
+	sublayerMissing = windows.Errno(windows.FWP_E_SUBLAYER_NOT_FOUND)
 )
 
 func guid(name string) windows.GUID {
@@ -128,6 +132,12 @@ func clean(session *wf.Session) {
 	session.DeleteProvider(providerID)
 }
 
+func allowLocalDNS(session *wf.Session, f family, name string, sublayer wf.SublayerID, persistent bool) error {
+	return session.AddRule(&wf.Rule{ID: wf.RuleID(guid(name + f.name)), Name: Title + ": " + name, Layer: f.layer, Sublayer: sublayer,
+		Provider: providerID, Persistent: persistent, Weight: math.MaxUint64, Action: wf.ActionPermit, HardAction: true,
+		Conditions: append(loopback(), is(wf.FieldIPRemotePort, uint16(53)))})
+}
+
 func appsRule(i int) string { return fmt.Sprintf("apps%d", i) }
 
 func install(session *wf.Session, p core.Policy, files []string) error {
@@ -163,9 +173,10 @@ func install(session *wf.Session, p core.Policy, files []string) error {
 				Layer: f.layer, Sublayer: sublayerID, Provider: providerID, Persistent: true, Weight: weight, Action: action, Conditions: conditions}))
 		}
 		if !f.in {
-			err = errors.Join(err, session.AddRule(&wf.Rule{ID: wf.RuleID(guid("local dns" + f.name)), Name: Title + ": local dns",
-				Layer: f.layer, Sublayer: sublayerID, Provider: providerID, Persistent: true, Weight: 1600, Action: wf.ActionPermit, HardAction: true,
-				Conditions: append(loopback(), is(wf.FieldIPRemotePort, uint16(53)))}))
+			err = errors.Join(err, allowLocalDNS(session, f, "local dns", sublayerID, true))
+			if e := allowLocalDNS(session, f, "local dns under amnezia", amneziaSublayerID, false); !errors.Is(e, sublayerMissing) {
+				err = errors.Join(err, e)
+			}
 		}
 		add("loopback", 1500, wf.ActionPermit, loopback()...)
 		for i, part := range slices.Collect(slices.Chunk(apps, filesPerRule)) {

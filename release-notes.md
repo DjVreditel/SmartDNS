@@ -1,5 +1,9 @@
 A Windows program that connects your computer to your own Smart DNS server or to any other DNS.
 
+New in 1.5.8:
+
+- sites open with Amnezia VPN no matter which program started first; 1.5.7 fixed this only for some computers
+
 New in 1.5.7:
 
 - sites open again when Amnezia VPN is connected, over both AmneziaWG and VLESS
@@ -79,6 +83,10 @@ Tested on Windows 11, also together with Amnezia VPN 5.1.1.10. It has not been t
 ---
 
 Программа для Windows, которая подключает компьютер к вашему серверу Smart DNS или к любому другому DNS.
+
+Что нового в 1.5.8:
+
+- сайты открываются вместе с Amnezia VPN, какая бы программа ни запустилась первой; версия 1.5.7 исправила это не на всех компьютерах
 
 Что нового в 1.5.7:
 
