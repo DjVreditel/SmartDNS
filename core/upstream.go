@@ -66,10 +66,18 @@ func (u *upstream) dial(ctx context.Context, network, _ string) (net.Conn, error
 		return nil, err
 	}
 	c, err := d.DialContext(ctx, network, net.JoinHostPort(fresh, u.link.Port))
-	if err == nil && fresh != known {
+	if err == nil && replaces(fresh, known) {
 		u.setIP(fresh)
 	}
 	return c, err
+}
+
+func replaces(fresh, known string) bool {
+	private := func(ip string) bool {
+		addr, err := netip.ParseAddr(ip)
+		return err == nil && addr.IsPrivate()
+	}
+	return fresh != known && (known == "" || private(known) || !private(fresh))
 }
 
 func (u *upstream) lookup(ctx context.Context) (string, error) {

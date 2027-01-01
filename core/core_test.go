@@ -204,6 +204,47 @@ func TestLocalNamesStayLocal(t *testing.T) {
 	}
 }
 
+func TestOwnServerIsKnownWithoutTheNetwork(t *testing.T) {
+	w := newWorld(t, Protect)
+	w.engine.link.Host, w.engine.cfg.ServerIP = "dns.example", "198.51.100.7"
+	w.noNet.Store(true)
+	w.broken.Store(true)
+	ask := func(kind uint16) *dns.Msg {
+		return w.engine.Resolve(context.Background(), new(dns.Msg).SetQuestion("DNS.example.", kind))
+	}
+	if r := ask(dns.TypeA); r.Rcode != dns.RcodeSuccess || len(r.Answer) != 1 || r.Answer[0].(*dns.A).A.String() != "198.51.100.7" {
+		t.Errorf("A: %v", r)
+	}
+	if r := ask(dns.TypeAAAA); r.Rcode != dns.RcodeSuccess || len(r.Answer) != 0 {
+		t.Errorf("AAAA: %v", r)
+	}
+	if r := ask(dns.TypeTXT); r.Rcode != dns.RcodeServerFailure {
+		t.Errorf("TXT: %v", r)
+	}
+	w.engine.cfg.ServerIP = ""
+	if r := ask(dns.TypeA); r.Rcode != dns.RcodeServerFailure {
+		t.Errorf("unknown address: %v", r)
+	}
+}
+
+func TestTunnelAddressDoesNotReplaceThePublicOne(t *testing.T) {
+	for _, c := range []struct {
+		fresh, known string
+		want         bool
+	}{
+		{"10.66.66.1", "203.0.113.5", false},
+		{"203.0.113.6", "203.0.113.5", true},
+		{"203.0.113.5", "203.0.113.5", false},
+		{"203.0.113.5", "10.66.66.1", true},
+		{"10.0.0.6", "10.0.0.5", true},
+		{"10.0.0.5", "", true},
+	} {
+		if got := replaces(c.fresh, c.known); got != c.want {
+			t.Errorf("%s instead of %q: %v", c.fresh, c.known, got)
+		}
+	}
+}
+
 func TestSettingsSurviveARestart(t *testing.T) {
 	w := newWorld(t, Protect)
 	if err := w.engine.SetRule(" https://www.Shop.example/path ", Direct); err != nil {

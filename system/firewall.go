@@ -21,7 +21,7 @@ var (
 
 	home = []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "224.0.0.0/4", "255.255.255.255/32",
 		"fc00::/7", "fe80::/10", "ff00::/8"}
-	ruleNames = []string{"loopback", "service", "dns", "server", "dhcp", "home", "everything"}
+	ruleNames = []string{"local dns", "loopback", "service", "dns", "server", "dhcp", "home", "everything"}
 )
 
 const (
@@ -106,7 +106,7 @@ func (f *Firewall) rebuild(p core.Policy, files []string) error {
 	}
 	defer tx.Abort()
 	clean(session)
-	if p.Active && (p.Mode != core.Normal || len(files) > 0) {
+	if p.Active {
 		if err := install(session, p, files); err != nil {
 			return err
 		}
@@ -161,6 +161,11 @@ func install(session *wf.Session, p core.Policy, files []string) error {
 		add := func(name string, weight uint64, action wf.Action, conditions ...*wf.Match) {
 			err = errors.Join(err, session.AddRule(&wf.Rule{ID: wf.RuleID(guid(name + f.name)), Name: Title + ": " + name,
 				Layer: f.layer, Sublayer: sublayerID, Provider: providerID, Persistent: true, Weight: weight, Action: action, Conditions: conditions}))
+		}
+		if !f.in {
+			err = errors.Join(err, session.AddRule(&wf.Rule{ID: wf.RuleID(guid("local dns" + f.name)), Name: Title + ": local dns",
+				Layer: f.layer, Sublayer: sublayerID, Provider: providerID, Persistent: true, Weight: 1600, Action: wf.ActionPermit, HardAction: true,
+				Conditions: append(loopback(), is(wf.FieldIPRemotePort, uint16(53)))}))
 		}
 		add("loopback", 1500, wf.ActionPermit, loopback()...)
 		for i, part := range slices.Collect(slices.Chunk(apps, filesPerRule)) {

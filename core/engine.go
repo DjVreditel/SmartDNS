@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"math/rand/v2"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -599,7 +600,7 @@ func (e *Engine) route(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 	if match == "" || ownHost {
 		switch {
 		case ownHost && rule.Action != Block:
-			return e.straight(ctx, q, event, e.net.Direct, ViaDirect)
+			return e.straight(ctx, q, event, e.askOwnHost, ViaDirect)
 		case isLocal(name, kind):
 			if r := e.straight(ctx, q, event, e.net.Direct, ViaLocal); event.Via != ViaFailed {
 				return r
@@ -623,6 +624,20 @@ func (e *Engine) route(ctx context.Context, q *dns.Msg, event *Event) *dns.Msg {
 		return e.viaWindows(ctx, q, event, rule)
 	}
 	return e.smart(ctx, q, event)
+}
+
+func (e *Engine) askOwnHost(ctx context.Context, q *dns.Msg) (*dns.Msg, error) {
+	ip := net.ParseIP(e.serverIP())
+	question := q.Question[0]
+	if ip == nil || (question.Qtype != dns.TypeA && question.Qtype != dns.TypeAAAA) {
+		return e.net.Direct(ctx, q)
+	}
+	r := new(dns.Msg).SetReply(q)
+	r.RecursionAvailable = true
+	if question.Qtype == dns.TypeA {
+		r.Answer = []dns.RR{&dns.A{Hdr: dns.RR_Header{Name: question.Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: shortTTL}, A: ip}}
+	}
+	return r, nil
 }
 
 func (e *Engine) straight(ctx context.Context, q *dns.Msg, event *Event, ask Ask, via Via) *dns.Msg {
